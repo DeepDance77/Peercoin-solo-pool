@@ -20,5 +20,29 @@ class TransportSourceTest(unittest.TestCase):
         self.assertLess(src.index("from fastapi import FastAPI, Request, WebSocket"), src.index("async def api("))
 
 
+
+class HeaderValueTest(unittest.TestCase):
+    """h11 (uvicorn) verwirft Header-Werte mit Leerzeichen am Rand; das machte in 0.1.2 jede Seite zu Fehler 500."""
+
+    def _assert_valid(self, value):
+        self.assertEqual(value, value.strip())
+        self.assertRegex(value, r"^[\x20-\x7e]+$")
+
+    def test_csp_without_extra_ancestors(self):
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+        from app.main import build_csp
+        for extra in ("", "  ", None, "https://umbrel.local", " https://a.example https://b.example "):
+            csp = build_csp(extra)
+            self._assert_valid(csp)
+            self.assertIn("frame-ancestors 'self'", csp)
+
+    def test_security_headers_are_valid(self):
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+        from app.routes import SECURITY_HEADERS
+        for k, v in SECURITY_HEADERS.items():
+            self._assert_valid(v)
+
 if __name__ == "__main__":
     unittest.main()

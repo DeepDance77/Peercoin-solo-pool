@@ -4,6 +4,9 @@ Format: Keep a Changelog, Versionierung nach SemVer.
 
 ## [Unreleased]
 
+## [0.1.3]
+- Fix: Das Dashboard lieferte Fehler 500 fuer jede Seite: Der Content-Security-Policy-Header endete auf ein Leerzeichen, das uvicorn/h11 ablehnt ("Illegal header value"). Auf dem Raspberry Pi gemessen und mit echtem uvicorn nachgestellt.
+
 ## [0.1.2]
 - Fix: Dashboard-API antwortete auf jeden Aufruf mit HTTP 422 (verzoegerte Annotationen in `backend/app/main.py` machten FastAPI `request` zum Query-Parameter). Auf dem Raspberry Pi gemessen.
 - Umbrel-/5tratumOS-App: Dashboard-Port 8780 wird direkt veroeffentlicht (5tratumOS startet keinen app_proxy).
