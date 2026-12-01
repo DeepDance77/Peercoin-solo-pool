@@ -65,9 +65,12 @@ tmpc="$CONF.tmp.$$"
 chmod 600 "$tmpc"
 mv "$tmpc" "$CONF"
 
+# -nominting: Der Pool hat keine Wallet und stakt nicht. Ohne diesen Schalter startet Peercoin Core 0.15.2 den Staking-Thread
+# trotzdem und stuerzt mit -disablewallet auf dem Raspberry Pi 5 (arm64) mit einem Segmentation Fault (Exit-Code 139) ab.
+# Auf echter Hardware gemessen: mit -nominting laeuft die Node, ohne stuerzt sie ab.
 set -- "-conf=$CONF" "-datadir=$DATA_DIR" \
   "-rpcbind=0.0.0.0" "-rpcport=$RPC_PORT" \
-  "-dbcache=$DBCACHE_MB" "-maxconnections=$MAX_CONNECTIONS"
+  "-dbcache=$DBCACHE_MB" "-maxconnections=$MAX_CONNECTIONS" "-nominting"
 OLD_IFS="$IFS"; IFS=","
 for net in $RPC_ALLOW_IP; do
   [ -n "$net" ] && set -- "$@" "-rpcallowip=$net"

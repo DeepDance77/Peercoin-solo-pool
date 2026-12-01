@@ -3,6 +3,14 @@
 Format: Keep a Changelog, Versionierung nach SemVer.
 
 ## [Unreleased]
+
+## [0.1.1]
+- Fix: Node-Container stuerzte auf dem Raspberry Pi 5 sofort nach dem Start ab (Exit-Code 139, Segmentation Fault im Staking-Thread). Der Entrypoint startet peercoind jetzt mit `-nominting`. Auf echter Hardware gemessen.
+
+## [0.1.0]
+- Erste veroeffentlichte Version (Images gebaut; auf dem Pi stuerzte die Node ab, siehe 0.1.1).
+
+## Entwicklung bis 0.1.0
 - Phase 1: Bestandsaufnahme Peercoin Core 0.15.2 und AxePPC (nur Dokumentation)
 - Phase 2: Architektur und Projektgerüst (noch keine Funktion)
 - Phase 3: Node-Container (Dockerfile, Entrypoint mit rpcauth, Healthcheck), RPC-Client, Node-Statusmodul, Einheiten; nur per Simulation getestet

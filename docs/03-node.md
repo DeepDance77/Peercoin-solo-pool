@@ -36,3 +36,6 @@ Stand: Code geschrieben, **per Simulation getestet** (40 Unit-Tests). Der Contai
 ## Offen
 - Standard für Pruning (Phase 3 sollte die Kettengröße messen; das geht nur mit echter Node, siehe `LIVE-CHECKS.md`).
 - Echter Build, Sync und Neustart-Persistenz (Phase 15/16).
+
+## Raspberry Pi 5: `-nominting` (gemessen)
+Auf einem Raspberry Pi 5 (arm64, 16-KB-Speicherseiten) stürzte `peercoind` 0.15.2 mit `-disablewallet` unmittelbar nach `ThreadStakeMinter started` mit Exit-Code 139 (Segmentation Fault) ab. Ein Wegwerf-Test mit `-nominting` lief stabil, derselbe Test ohne den Schalter stürzte ab. Der Entrypoint setzt `-nominting` deshalb immer (der Pool stakt nicht und hat keine Wallet). Die eigentliche Ursache im Core ist nicht analysiert.

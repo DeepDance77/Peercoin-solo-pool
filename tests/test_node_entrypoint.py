@@ -65,6 +65,7 @@ class EntrypointTest(unittest.TestCase):
         for net in ("172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"):
             self.assertIn(f"-rpcallowip={net}", line)
         self.assertIn("-dbcache=300", line)
+        self.assertIn("-nominting", line)     # ohne diesen Schalter stuerzt Core mit -disablewallet auf dem Pi 5 ab (Exit 139)
         self.assertNotIn("-testnet", line)
         self.assertNotIn("-regtest", line)
         self.assertNotIn("-prune", line)

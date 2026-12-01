@@ -70,7 +70,8 @@ class UmbrelStoreTest(unittest.TestCase):
             self.assertEqual(svc[name]["user"], "1000:1000")
             self.assertTrue(svc[name]["init"])
             self.assertEqual(svc[name]["depends_on"]["init"]["condition"], "service_completed_successfully")
-            self.assertIn("1.2.3", svc[name]["image"])
+            self.assertIn(":v1.2.3", svc[name]["image"])           # Release-Workflow taggt mit "v"
+            self.assertEqual(svc[name]["image"], svc[name]["image"].lower())   # Docker verlangt Kleinschreibung
         self.assertEqual(svc["web"]["environment"]["PUBLIC_STRATUM_PORT"], "9876")
 
     def test_data_lives_under_app_data_dir_and_survives_updates(self):
@@ -116,5 +117,17 @@ class UmbrelStoreTest(unittest.TestCase):
                 render_store.render("o", "1.0.0", "s", out, src=src)
 
 
+class OwnerCaseTest(unittest.TestCase):
+    def test_mixed_case_owner_gives_lowercase_images_but_keeps_urls(self):
+        with tempfile.TemporaryDirectory() as d:
+            render_store.render("DeepDance77", "0.1.0", "store", d)
+            compose = open(os.path.join(d, "ppc-solo-pool", "docker-compose.yml"), encoding="utf-8").read()
+            self.assertIn("ghcr.io/deepdance77/peercoin-solo-pool:v0.1.0", compose)
+            self.assertNotIn("DeepDance77", compose)
+            manifest = open(os.path.join(d, "ppc-solo-pool", "umbrel-app.yml"), encoding="utf-8").read()
+            self.assertIn("github.com/DeepDance77/", manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
+
