@@ -1,0 +1,35 @@
+name: Docker
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Peercoin-Version laden
+        run: grep -v '^#' peercoin-node/versions.env >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Pool-Image (amd64 + arm64), ohne Veroeffentlichung
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Node-Image
+        uses: docker/build-push-action@v6
+        with:
+          context: peercoin-node
+          platforms: linux/amd64,linux/arm64
+          push: false
+          build-args: |
+            PEERCOIN_URL_AMD64=${{ env.PEERCOIN_URL_AMD64 }}
+            PEERCOIN_SHA256_AMD64=${{ env.PEERCOIN_SHA256_AMD64 }}
+            PEERCOIN_URL_ARM64=${{ env.PEERCOIN_URL_ARM64 }}
+            PEERCOIN_SHA256_ARM64=${{ env.PEERCOIN_SHA256_ARM64 }}
