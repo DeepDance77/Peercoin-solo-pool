@@ -1,0 +1,111 @@
+"""FastAPI-Transportschicht (Phase 11d).
+
+*** NICHT AUSGEFUEHRT ***  FastAPI ist in der Entwicklungsumgebung nicht installierbar. Diese Datei enthaelt
+absichtlich KEINE Logik: Alle API-Funktionen laufen ueber `routes.handle_request` (getestet). Hier gibt es nur
+Transport (HTTP und WebSocket) und das Ausliefern des Frontends. Pruefung bei dir: `python scripts/smoke_api.py`
+(siehe docs/LIVE-CHECKS.md).
+
+Sicherheit:
+- Anmeldung nur per `Authorization: Bearer` (kein Cookie, kein CSRF). Der WebSocket authentifiziert sich mit der
+  ERSTEN Nachricht {"token": "..."}; das Token steht nie in einer URL (und damit in keinem Log).
+- Keine OpenAPI-/Swagger-Seiten.
+- Hinter einem Proxy (Umbrel) ist die Client-IP die des Proxys. Nur mit TRUST_PROXY=1 wird X-Forwarded-For
+  beachtet; das nur setzen, wenn der Proxy es zuverlaessig selbst setzt.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+from typing import Any, Callable
+
+from .routes import MAX_BODY, handle_request
+from .service import ApiService
+from .ws import Hub
+
+WS_AUTH_TIMEOUT = 10.0
+
+
+def client_ip(request: Any, trust_proxy: bool) -> str:
+    if trust_proxy:
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()[:64] or "?"
+    return request.client.host if request.client else "?"
+
+
+def create_app(service: ApiService, hub: Hub, *, static_dir: str | None = None, trust_proxy: bool | None = None,
+               on_startup: list[Callable] | None = None, on_shutdown: list[Callable] | None = None) -> Any:
+    from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect          # noqa: PLC0415 (nur hier benoetigt)
+    from fastapi.responses import FileResponse, JSONResponse
+
+    if trust_proxy is None:
+        trust_proxy = os.environ.get("TRUST_PROXY") == "1"
+    frame_ancestors = "'self' " + os.environ.get("FRAME_ANCESTORS", "").strip()
+    app = FastAPI(title="Peercoin Solo Pool", docs_url=None, redoc_url=None, openapi_url=None)
+
+    for fn in on_startup or []:
+        app.add_event_handler("startup", fn)
+    for fn in on_shutdown or []:
+        app.add_event_handler("shutdown", fn)
+
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"])
+    async def api(request: Request, path: str) -> Any:
+        length = request.headers.get("content-length")
+        if length and length.isdigit() and int(length) > MAX_BODY:
+            return JSONResponse({"error": "too_large", "message": "request body too large"}, status_code=413)
+        raw = await request.body() if request.method in ("POST", "PUT", "PATCH") else None
+        status, data, headers = await handle_request(
+            service, request.method, "/api/" + path, query=dict(request.query_params), raw_body=raw,
+            headers=dict(request.headers), ip=client_ip(request, trust_proxy), host=request.headers.get("host"))
+        return JSONResponse(data, status_code=status, headers=headers)
+
+    @app.websocket("/ws")
+    async def ws_endpoint(websocket: WebSocket) -> None:
+        await websocket.accept()
+        try:
+            first = await asyncio.wait_for(websocket.receive_json(), WS_AUTH_TIMEOUT)
+            token = first.get("token") if isinstance(first, dict) else None
+            if not service.auth.has_admin() or not service.auth.verify(token):
+                await websocket.close(code=4401)
+                return
+            sub = hub.subscribe()
+            if sub is None:
+                await websocket.close(code=4429)
+                return
+        except (asyncio.TimeoutError, WebSocketDisconnect, ValueError, KeyError):
+            try:
+                await websocket.close(code=4400)
+            except RuntimeError:
+                pass
+            return
+
+        async def sender() -> None:
+            while True:
+                await websocket.send_json(await sub.get())
+
+        async def receiver() -> None:           # erkennt das Schliessen durch den Browser
+            while True:
+                await websocket.receive_text()
+
+        tasks = [asyncio.create_task(sender()), asyncio.create_task(receiver())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for t in tasks:
+                t.cancel()
+            sub.close()
+
+    if static_dir and os.path.isdir(static_dir):
+        root = os.path.realpath(static_dir)
+        index = os.path.join(root, "index.html")
+        csp = ("default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+               f"frame-ancestors {frame_ancestors}")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        async def spa(path: str) -> Any:
+            candidate = os.path.realpath(os.path.join(root, path))
+            target = candidate if (path and candidate.startswith(root + os.sep) and os.path.isfile(candidate)) else index
+            return FileResponse(target, headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff",
+                                                 "Referrer-Policy": "no-referrer"})
+
+    return app
