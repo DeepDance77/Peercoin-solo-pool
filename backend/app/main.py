@@ -1,6 +1,6 @@
 """FastAPI-Transportschicht (Phase 11d).
 
-*** NICHT AUSGEFUEHRT ***  FastAPI ist in der Entwicklungsumgebung nicht installierbar. Diese Datei enthaelt
+*** In der Entwicklungsumgebung NICHT mit FastAPI ausgefuehrt ***  (FastAPI ist dort nicht installierbar; der erste echte Lauf auf dem Pi fand den 422-Fehler, siehe unten). Diese Datei enthaelt
 absichtlich KEINE Logik: Alle API-Funktionen laufen ueber `routes.handle_request` (getestet). Hier gibt es nur
 Transport (HTTP und WebSocket) und das Ausliefern des Frontends. Pruefung bei dir: `python scripts/smoke_api.py`
 (siehe docs/LIVE-CHECKS.md).
@@ -12,8 +12,10 @@ Sicherheit:
 - Hinter einem Proxy (Umbrel) ist die Client-IP die des Proxys. Nur mit TRUST_PROXY=1 wird X-Forwarded-For
   beachtet; das nur setzen, wenn der Proxy es zuverlaessig selbst setzt.
 """
-from __future__ import annotations
-
+# WICHTIG: KEIN "from __future__ import annotations" in dieser Datei. FastAPI loest die Typen der Endpunkt-Parameter
+# (Request, WebSocket) ueber die Modul-Globals auf; sie werden hier erst in create_app importiert. Mit verzoegerten
+# Annotationen hielt FastAPI `request` fuer einen Query-Parameter und antwortete auf jeden /api-Aufruf mit HTTP 422
+# (auf dem Raspberry Pi gemessen, Version 0.1.1).
 import asyncio
 import os
 from typing import Any, Callable
