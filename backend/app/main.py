@@ -27,6 +27,14 @@ from .ws import Hub
 WS_AUTH_TIMEOUT = 10.0
 
 
+def build_csp(frame_ancestors_extra: str = "") -> str:
+    """Content-Security-Policy fuer die ausgelieferten Dateien. Kein fuehrendes/folgendes Leerzeichen: h11 (uvicorn) lehnt
+    solche Header-Werte mit "Illegal header value" ab (auf dem Pi gemessen, Version 0.1.2: alle Seiten lieferten Fehler 500)."""
+    ancestors = ("'self' " + (frame_ancestors_extra or "").strip()).strip()
+    return ("default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+            f"frame-ancestors {ancestors}")
+
+
 def client_ip(request: Any, trust_proxy: bool) -> str:
     if trust_proxy:
         fwd = request.headers.get("x-forwarded-for", "")
@@ -42,7 +50,6 @@ def create_app(service: ApiService, hub: Hub, *, static_dir: str | None = None, 
 
     if trust_proxy is None:
         trust_proxy = os.environ.get("TRUST_PROXY") == "1"
-    frame_ancestors = "'self' " + os.environ.get("FRAME_ANCESTORS", "").strip()
     app = FastAPI(title="Peercoin Solo Pool", docs_url=None, redoc_url=None, openapi_url=None)
 
     for fn in on_startup or []:
@@ -100,8 +107,7 @@ def create_app(service: ApiService, hub: Hub, *, static_dir: str | None = None, 
     if static_dir and os.path.isdir(static_dir):
         root = os.path.realpath(static_dir)
         index = os.path.join(root, "index.html")
-        csp = ("default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-               f"frame-ancestors {frame_ancestors}")
+        csp = build_csp(os.environ.get("FRAME_ANCESTORS", ""))
 
         @app.get("/{path:path}", include_in_schema=False)
         async def spa(path: str) -> Any:
