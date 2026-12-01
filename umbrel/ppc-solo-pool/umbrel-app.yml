@@ -1,0 +1,42 @@
+manifestVersion: 1
+id: ppc-solo-pool
+category: altcoin
+name: Peercoin Solo Pool
+version: "__VERSION__"
+tagline: Peercoin full node with your own solo mining pool
+description: >-
+  Peercoin Solo Pool runs a Peercoin Core full node and a Stratum V1 solo mining pool for SHA256d miners
+  (Bitaxe, NerdAxe, Antminer, Whatsminer, CGMiner and others) in a single app.
+
+
+  This is real solo mining: there is no pool fee and no shared payout. If one of your miners finds a valid block, the
+  block reward goes straight to the Peercoin address you enter in the dashboard. The app never asks for or stores private keys.
+
+
+  Miner connection:
+    - URL: `stratum+tcp://<your-device-ip>:9876`
+    - Username: `<your PPC address>.<worker name>`
+    - Password: anything (e.g. `x`)
+
+
+  Notes:
+    - The node needs to download and verify the whole Peercoin blockchain first. This takes many hours up to days.
+    - The pool hands out work only after the node is synchronized and a payout address is set.
+    - Open the dashboard through the device IP address so the dashboard shows the right miner address.
+    - Set a dashboard password on first start (setup code is shown in the app log).
+    - Status: new software. Block finding was verified against a simulated node; the test against a real Peercoin Core is documented in the repository. Check the release notes before you rely on it.
+developer: Peercoin Solo Pool contributors
+website: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool
+repo: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool
+support: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool/issues
+submitter: Peercoin Solo Pool contributors
+submission: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool
+dependencies: []
+port: 8780
+icon: https://raw.githubusercontent.com/__GITHUB_OWNER__/__STORE_REPO__/main/ppc-solo-pool/icon.svg
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  See the project changelog: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool/blob/main/CHANGELOG.md

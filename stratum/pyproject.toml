@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ppcpool"
+version = "0.1.0"
+description = "Stratum V1 solo mining server for Peercoin (SHA256d PoW)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["ppccommon"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["ppcpool*"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
