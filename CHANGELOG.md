@@ -4,6 +4,10 @@ Format: Keep a Changelog, Versionierung nach SemVer.
 
 ## [Unreleased]
 
+## [0.1.2]
+- Fix: Dashboard-API antwortete auf jeden Aufruf mit HTTP 422 (verzoegerte Annotationen in `backend/app/main.py` machten FastAPI `request` zum Query-Parameter). Auf dem Raspberry Pi gemessen.
+- Umbrel-/5tratumOS-App: Dashboard-Port 8780 wird direkt veroeffentlicht (5tratumOS startet keinen app_proxy).
+
 ## [0.1.1]
 - Fix: Node-Container stuerzte auf dem Raspberry Pi 5 sofort nach dem Start ab (Exit-Code 139, Segmentation Fault im Staking-Thread). Der Entrypoint startet peercoind jetzt mit `-nominting`. Auf echter Hardware gemessen.
 
