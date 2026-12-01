@@ -1,0 +1,24 @@
+# Changelog
+
+Format: Keep a Changelog, Versionierung nach SemVer.
+
+## [Unreleased]
+- Phase 1: Bestandsaufnahme Peercoin Core 0.15.2 und AxePPC (nur Dokumentation)
+- Phase 2: Architektur und Projektgerüst (noch keine Funktion)
+- Phase 3: Node-Container (Dockerfile, Entrypoint mit rpcauth, Healthcheck), RPC-Client, Node-Statusmodul, Einheiten; nur per Simulation getestet
+- Phase 4: Target-Modul (SetCompact-Port, Core-Testvektoren), Vorlagen-Parser mit Konsistenzprüfungen, Vorlagen-Manager (Long-Poll, Watchdog); nur per Simulation getestet
+- Phase 5: Stratum-V1-Server (Protokoll, Sessions, Version-Rolling, Job-Registry mit Stale-Logik, Dispatcher, Verbindungslimits); Share-Handler lehnt bis Phase 7 alles ab; nur per Simulation getestet
+- Phase 6: Adressdecoder (Base58Check, Bech32, Netzprüfung, Gegenprüfung mit `validateaddress`), Coinbase nach Core-Regeln (Version 3, BIP34, Witness-Commitment), Merkle-Zweig, Job-Factory; nur per Simulation getestet
+- Phase 7: Header und SHA256d (gegen Genesis-Blöcke des Cores geprüft), Share-Validierung mit unabhängiger Netzwerk-Target-Prüfung, Diagnosedatensätze, Duplikat- und Stale-Behandlung, Version-Rolling; End-to-End-Test über TCP
+- Phase 8: Blockbau mit unabhängiger Gegenprüfung, Einreicher (Journal, Wiederholung, Auswertung inkl. Fehler −100 mit `proposal`-Diagnose), Statusverfolgung bis zur Reife (Wallet-Zählweise), Wiederherstellung nach Neustart; nur gegen simulierten Core getestet
+- Phase 9: VarDiff je Miner (fest/automatisch, Minimum, Maximum, unbegrenzt, Zielzeit, Intervall, Schrittbegrenzung), statistisch abgesicherter Regler (Poisson-Entscheidungen, feste Messzeitpunkte, Hysterese, Wiedererkennung), Server-Anbindung nur für den betroffenen Miner; per Simulation vermessen
+- Phase 10: Miner-Verwaltung (automatische Erkennung, Zähler, Verbindungsstatistik, Hashrate-Fenster 1 min bis 24 h mit Schutz vor Einzel-Share-Ausreißern, Verbindungsversuche, Speichergrenzen, Export/Import); Integration über den echten Server getestet
+- Phase 11: Backend (SQLite mit Migrationen, validierte Einstellungen, Admin-Login mit scrypt und Einrichtungscode, Ereignis-Speicherung ohne den Mining-Pfad zu bremsen, Backup/Restore, API mit 31 Endpunkten, WebSocket-Verteiler, Laufzeit-Verdrahtung aller Bausteine zu einem Pool-Prozess); Gesamtpool-Test mit echter Datenbank und TCP-Stratum; FastAPI-Transport nicht ausgeführt
+- Phase 12: Web-Dashboard (React/TypeScript, esbuild): Übersicht mit Node, Pool, Wallet und Difficulty, Miner, Blockhistorie, Mining-Diagnose mit Share-Rohdaten, Verbindungsdaten mit kopierfertiger Miner-Konfiguration, Einstellungen, Auszahladresse mit Bestätigung, Passwort, Backup/Restore, Konfigurations-Export/-Import; Browser-Test in Chromium gegen den echten Pool; Fehler beim Zählen von Blöcken (Doppelzählung bei gleichzeitiger Statusabfrage) behoben
+- Phase 13: Diagnose-Export je Block (Header-Hash-Gegenprobe, auslösender Share, Node-Antwort, optional Blockkörper) als API und Download; `docs/13-diagnostik.md`
+- Phase 14: Eigenständiger Stratum-Testminer (11 Szenarien, rechnet mit eigenem Code), Szenario-Tests gegen den echten Pool, Mutationstest, Regtest-Skript gegen echten Core (nur Selbsttest gelaufen), `docs/14-testumgebung.md`
+- Phase 15: `docker-compose.yml` (Node + Pool, internes RPC-Netz, Healthchecks, Logbegrenzung, Speicherlimits, Neustart), mehrstufiges Pool-`Dockerfile` (amd64/arm64), `.env.example`; Node akzeptiert mehrere RPC-Netze; `PUBLIC_STRATUM_PORT` für die Verbindungsseite; `websockets` als Abhängigkeit ergänzt; **nicht gebaut/gestartet**
+- Phase 16: Anleitung für Raspberry Pi 5 und Prüfbericht-Skript `scripts/pi_check.sh` (nicht auf einem Pi ausgeführt)
+- Phase 17: 5tratumOS-Dokumentation (Umbrel-kompatible App, Einbindung fremder Stores ungeklärt)
+- Phase 18: Umbrel-App (`umbrel/`: Store-Manifest, App-Manifest, Compose mit Init-Dienst, Icon), `scripts/render_store.py`, 10 Tests; nicht in umbrelOS installiert
+- Phase 19: vollständige README, `VERSION` (0.1.0) mit Konsistenzprüfung, GitHub-Workflows (CI, Docker amd64/arm64, Security, Release), Dependabot, Lizenzübersicht; Workflows nicht auf GitHub ausgeführt

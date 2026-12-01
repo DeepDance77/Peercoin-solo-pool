@@ -1,0 +1,63 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Format: <app-id>_<docker-service-name>_1
+      APP_HOST: ppc-solo-pool_web_1
+      APP_PORT: 8780
+
+  # Legt die Datenordner an und setzt die Rechte (Docker legt fehlende Ordner sonst als root an, die Dienste laufen als 1000:1000).
+  init:
+    image: alpine:3.22.1
+    restart: "no"
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    command:
+      - /bin/sh
+      - -ec
+      - |-
+        mkdir -p /data/node /data/pool /data/secrets
+        chown -R 1000:1000 /data/node /data/pool /data/secrets
+        chmod 700 /data/secrets
+
+  node:
+    image: ghcr.io/__GITHUB_OWNER__/peercoin-solo-pool-node:__VERSION__
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 2m
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      PEERCOIN_NETWORK: main
+      DBCACHE_MB: "300"
+      MAX_CONNECTIONS: "40"
+      PRUNE_MB: "0"
+    volumes:
+      - ${APP_DATA_DIR}/data/node:/data
+      - ${APP_DATA_DIR}/data/secrets:/secrets
+    ports:
+      - "9901:9901"   # nur P2P; der RPC-Port 9902 wird nie veroeffentlicht
+
+  web:
+    image: ghcr.io/__GITHUB_OWNER__/peercoin-solo-pool:__VERSION__
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 30s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      node:
+        condition: service_started
+    environment:
+      NODE_HOST: node
+      PUBLIC_STRATUM_PORT: "9876"
+      LOG_LEVEL: INFO
+    volumes:
+      - ${APP_DATA_DIR}/data/pool:/data
+      - ${APP_DATA_DIR}/data/secrets:/secrets
+    ports:
+      - "9876:9876"   # Stratum fuer die Miner
