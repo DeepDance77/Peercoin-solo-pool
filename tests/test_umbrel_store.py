@@ -6,13 +6,17 @@ import sys
 import tempfile
 import unittest
 
-import yaml
+try:
+    import yaml
+except ImportError:          # PyYAML ist keine Laufzeit-Abhaengigkeit; ohne sie wird dieser Test uebersprungen (nicht still bestanden)
+    yaml = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_store                                                    # noqa: E402
 
 
+@unittest.skipIf(yaml is None, "PyYAML nicht installiert: Umbrel-Store-Tests uebersprungen (pip install pyyaml)")
 class UmbrelStoreTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
