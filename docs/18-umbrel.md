@@ -1,0 +1,40 @@
+# Phase 18 – Umbrel-Integration
+
+Dateien: `umbrel/umbrel-app-store.yml`, `umbrel/ppc-solo-pool/{umbrel-app.yml, docker-compose.yml, icon.svg}`, Erzeugungsskript `scripts/render_store.py`, Tests `tests/test_umbrel_store.py`.
+
+## Format (aus dem öffentlichen Community-Store-Template gelesen, nicht kopiert)
+- `umbrel-app-store.yml`: `id` (nur a–z und `-`), `name`.
+- App-Ordner = App-ID, **die App-ID beginnt mit der Store-ID**: Store `ppc-solo`, App `ppc-solo-pool`.
+- `umbrel-app.yml` mit `manifestVersion: 1` und den üblichen Feldern; `version` als **Text**.
+- `docker-compose.yml`: Dienst `app_proxy` mit `APP_HOST: <app-id>_<dienst>_1` und `APP_PORT`; die Dienste laufen als `user: "1000:1000"` mit `init: true`; Daten unter `${APP_DATA_DIR}`.
+- **Nicht geprüft:** die aktuelle Umbrel-Spezifikation selbst (nur das Template wurde gelesen) und das Verhalten in einer echten umbrelOS-Installation.
+
+## Aufbau der App
+| Dienst | Aufgabe |
+|---|---|
+| `app_proxy` | von Umbrel eingefügt, leitet auf `web:8780` |
+| `init` | legt `data/node`, `data/pool`, `data/secrets` an und setzt die Rechte (Docker legt fehlende Ordner sonst als root an) |
+| `node` | Peercoin Core, P2P 9901 veröffentlicht, **RPC 9902 nie** |
+| `web` | Pool: Stratum 9876 (veröffentlicht), Dashboard 8780 (nur über den Proxy) |
+
+Alle Daten (Blockchain, Pool-Datenbank, RPC-Zugangsdaten) liegen unter `${APP_DATA_DIR}/data`. Ein Update tauscht nur die Images; Ordner werden nie gelöscht (vom Test geprüft). Die App startet nach der Installation und nach einem Neustart automatisch (`restart: on-failure`, Umbrel startet seine Apps).
+
+## Store veröffentlichen
+Ein Umbrel-Community-Store ist ein **eigenes GitHub-Repository**, dessen Wurzel `umbrel-app-store.yml` enthält.
+1. Images veröffentlichen (Phase 19: GitHub Actions bauen `ghcr.io/<DEIN-NAME>/peercoin-solo-pool` und `…-node`, jeweils für amd64 und arm64).
+2. Store-Inhalt erzeugen:
+   ```
+   python scripts/render_store.py --owner <DEIN-GITHUB-NAME> --version 0.1.0 --out ../peercoin-solo-pool-store
+   ```
+   Das ersetzt die Platzhalter `__GITHUB_OWNER__`, `__VERSION__`, `__STORE_REPO__` (dein Name steht erst beim Veröffentlichen fest) und bricht bei jedem übrig gebliebenen Platzhalter ab.
+3. Den Ordner als Repository `peercoin-solo-pool-store` hochladen.
+4. In umbrelOS: App Store → „Community App Stores" → URL `https://github.com/<DEIN-NAME>/peercoin-solo-pool-store` hinzufügen → „Peercoin Solo Pool" installieren.
+
+## Hinweise für Betreiber
+- Dashboard über die **IP-Adresse** aufrufen: Im Container ist die LAN-IP nicht ermittelbar, die Verbindungsseite übernimmt die Adresse aus dem Browser (oder die Einstellung „Pool-Hostname").
+- Das Galerie-Feld ist absichtlich leer: Es gibt noch keine Screenshots von einer echten Installation (die vorhandenen stammen aus dem Test mit simulierten Daten und würden Funktionen vortäuschen).
+- Umbrels App-Proxy kann eine eigene Anmeldung davorsetzen. Das Dashboard hat zusätzlich ein eigenes Passwort.
+
+## Geprüft / nicht geprüft
+Geprüft (automatisch): YAML gültig, keine Platzhalter übrig, ID-Regeln, Pflichtfelder, `APP_HOST` == `<app-id>_web_1`, Port stimmt mit dem Dashboard überein, nur 9876/9901 veröffentlicht, alle Volumes unter `${APP_DATA_DIR}/data`, gemeinsames `/secrets` für Node und Pool, `docker compose config` (mit Attrappe für den von Umbrel gelieferten `app_proxy`), Icon ist gültiges SVG.
+**Nicht geprüft:** Installation in umbrelOS (ARM64 und AMD64), Verhalten des App-Proxy (WebSocket), Rechte auf den Datenordnern, das Update-Verhalten, die Veröffentlichung der Images.
