@@ -24,7 +24,8 @@ def render(owner: str, version: str, store_repo: str, out: str, src: str | None 
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", store_repo):
         raise SystemExit("--store-repo enthaelt ungueltige Zeichen")
     src = src or os.path.join(ROOT, "umbrel")
-    values = {"__GITHUB_OWNER__": owner, "__VERSION__": version, "__STORE_REPO__": store_repo}
+    # Docker-Imagenamen muessen kleingeschrieben sein; die Image-Tags tragen ein "v" (wie der Git-Tag im Release-Workflow).
+    values = {"__GITHUB_OWNER_LC__": owner.lower(), "__GITHUB_OWNER__": owner, "__VERSION__": version, "__STORE_REPO__": store_repo}
     written = []
     for dirpath, _dirs, files in os.walk(src):
         for name in files:
