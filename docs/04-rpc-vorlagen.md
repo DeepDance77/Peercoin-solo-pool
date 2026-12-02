@@ -37,3 +37,7 @@ Sie wird **mit Warnung** akzeptiert, wenn: kein Witness-Commitment vorhanden, `c
 - Beim Beenden kann ein blockierter Long-Poll-Thread noch bis zum Timeout weiterlaufen. Es sind Daemon-Threads und halten den Prozess nicht auf.
 - Die Weitergabe von `next_bits`, `next_target` und `pow_reward_units` ans Dashboard folgt in Phase 11 über den Event-Kanal `stratum → backend`.
 - Der Wert `network_hashps` des Cores ist weiterhin ungeprüft.
+
+## Long-Poll ist aus (gemessen, Version 0.1.4)
+Auf einem Raspberry Pi 5 mit Peercoin Core 0.15.2 meldete die Node im Sekundentakt `request rejected because http work queue depth exceeded`. Das Log zeigte: Die Meldungen hörten mit jedem neuen Block auf und begannen etwa 5,5 Minuten später wieder. Erklärung (aus dem Log abgeleitet, nicht im Core-Code geprüft): Ein `getblocktemplate` mit `longpollid` belegt einen RPC-Thread der Node bis zum nächsten Block. Bricht der Pool nach 75 s ab, bleibt der Thread belegt; nach etwa vier Wiederholungen sind alle Threads (Standard 4) blockiert.
+Seit 0.1.4 sendet der Pool standardmäßig **keinen** Long-Poll. Neue Blöcke erkennt der Watchdog über `getbestblockhash` (jede Sekunde), Vorlagen werden alle 30 s frisch geholt. Die Node läuft zusätzlich mit `-rpcthreads=8 -rpcworkqueue=64`.
