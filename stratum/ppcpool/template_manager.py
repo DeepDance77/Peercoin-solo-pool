@@ -52,7 +52,8 @@ async def run_blocking(fn: Callable[[], Any]) -> Any:
 class TemplateManager:
     def __init__(self, rpc: RpcClient, chain: str = "main", on_template: Callback | None = None, *,
                  longpoll_timeout: float = 75.0, watch_interval: float = 1.0,
-                 retry_delay: float = 2.0, rpc_timeout: float = 15.0):
+                 retry_delay: float = 2.0, rpc_timeout: float = 15.0,
+                 use_longpoll: bool = False, refresh_interval: float = 30.0):
         if chain not in POW_LIMIT:
             raise ValueError(f"unknown chain {chain!r}")
         self.rpc = rpc
@@ -63,6 +64,13 @@ class TemplateManager:
         self.watch_interval = watch_interval
         self.retry_delay = retry_delay
         self.rpc_timeout = rpc_timeout
+        # Long-Poll ist standardmaessig AUS. Auf dem Raspberry Pi mit Peercoin Core 0.15.2 gemessen: Ein Long-Poll haelt einen
+        # RPC-Arbeitsthread der Node bis zum naechsten Block (Peercoin: ~10 min). Bricht der Client nach dem Zeitlimit ab,
+        # bleibt der Thread auf der Node trotzdem belegt; nach wenigen Wiederholungen sind alle Threads blockiert und die
+        # Node weist JEDE Anfrage ab ("http work queue depth exceeded"). Ersatz: neuer Block per getbestblockhash
+        # (Watchdog, jede Sekunde) und regelmaessig frische Vorlage ohne Blockieren (refresh_interval).
+        self.use_longpoll = use_longpoll
+        self.refresh_interval = refresh_interval
         self.current: BlockTemplate | None = None
         self.last_update: float | None = None
         self.last_error: str | None = None
@@ -136,6 +144,9 @@ class TemplateManager:
             try:
                 cur = self.current
                 if cur is None:
+                    tpl = await self._fetch()
+                elif not self.use_longpoll:
+                    await asyncio.sleep(self.refresh_interval)
                     tpl = await self._fetch()
                 else:
                     try:

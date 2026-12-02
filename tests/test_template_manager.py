@@ -55,7 +55,7 @@ def make_fake(fake, st):
 
 def new_manager(fake, events, **kw):
     rpc = RpcClient(fake.url, USER, PASSWORD, timeout=5)
-    opts = dict(longpoll_timeout=2.0, watch_interval=0.05, retry_delay=0.05, rpc_timeout=3.0)
+    opts = dict(use_longpoll=True, longpoll_timeout=2.0, watch_interval=0.05, retry_delay=0.05, rpc_timeout=3.0)
     opts.update(kw)
     return TemplateManager(rpc, "main", lambda t, k: events.append((k, t.height, t.prev_hash)), **opts)
 
@@ -110,6 +110,42 @@ class ManagerTest(unittest.IsolatedAsyncioTestCase):
             await m.stop()
             self.assertEqual(events[1][0], "new_block")
             self.assertGreaterEqual(m.stats["watchdog_triggers"], 1)
+
+    async def test_default_is_no_longpoll_and_never_blocks_a_node_thread(self):
+        """Messung auf dem Pi: Long-Polls belegen RPC-Threads der Node dauerhaft. Standard darf keinen senden."""
+        with FakeNode() as fake:
+            st = State()
+            make_fake(fake, st)
+            events = []
+            rpc = RpcClient(fake.url, USER, PASSWORD, timeout=5)
+            m = TemplateManager(rpc, "main", lambda t, k: events.append((k, t.height)),
+                                watch_interval=0.05, retry_delay=0.05, rpc_timeout=3.0, refresh_interval=0.1)
+            self.assertFalse(m.use_longpoll)
+            await m.start()
+            self.assertTrue(await wait_for(lambda: len(events) == 1))
+            await asyncio.sleep(0.6)                         # mehrere Auffrischungen
+            st.silent(height=1001, prev=PREV_B)                # neuer Block: Watchdog muss ihn ohne Long-Poll finden
+            self.assertTrue(await wait_for(lambda: len(events) == 2))
+            await m.stop()
+            gbt_calls = [p[0] for name, p in fake.calls if name == "getblocktemplate"]
+            self.assertGreaterEqual(len(gbt_calls), 3)
+            self.assertTrue(all("longpollid" not in req for req in gbt_calls), "es darf kein Long-Poll gesendet werden")
+            self.assertEqual(events[1], ("new_block", 1001))
+
+    async def test_no_longpoll_mode_picks_up_transactions_by_refresh(self):
+        with FakeNode() as fake:
+            st = State()
+            make_fake(fake, st)
+            events = []
+            rpc = RpcClient(fake.url, USER, PASSWORD, timeout=5)
+            m = TemplateManager(rpc, "main", lambda t, k: events.append(k), watch_interval=30, retry_delay=0.05,
+                                rpc_timeout=3.0, refresh_interval=0.1)
+            await m.start()
+            self.assertTrue(await wait_for(lambda: len(events) == 1))
+            st.silent(txs=(1,))
+            self.assertTrue(await wait_for(lambda: len(events) == 2))
+            await m.stop()
+            self.assertEqual(events, ["new_block", "update"])
 
     async def test_transaction_change_is_update_not_new_block(self):
         with FakeNode() as fake:

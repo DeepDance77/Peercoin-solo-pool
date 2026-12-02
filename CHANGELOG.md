@@ -4,6 +4,9 @@ Format: Keep a Changelog, Versionierung nach SemVer.
 
 ## [Unreleased]
 
+## [0.1.4]
+- Fix: Die Node meldete dauernd "http work queue depth exceeded" und lehnte RPC-Anfragen ab. Ursache (aus dem Log des Pi abgelesen): Long-Poll-Anfragen des Pools belegten RPC-Threads der Node bis zum naechsten Block; nach wenigen Wiederholungen waren alle Threads blockiert. Long-Poll ist jetzt standardmaessig aus; neue Bloecke erkennt der Watchdog (getbestblockhash jede Sekunde), Vorlagen werden alle 30 s ohne Blockieren aufgefrischt. Zusaetzlich -rpcthreads=8 und -rpcworkqueue=64 fuer die Node.
+
 ## [0.1.3]
 - Fix: Das Dashboard lieferte Fehler 500 fuer jede Seite: Der Content-Security-Policy-Header endete auf ein Leerzeichen, das uvicorn/h11 ablehnt ("Illegal header value"). Auf dem Raspberry Pi gemessen und mit echtem uvicorn nachgestellt.
 

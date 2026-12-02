@@ -68,9 +68,12 @@ mv "$tmpc" "$CONF"
 # -nominting: Der Pool hat keine Wallet und stakt nicht. Ohne diesen Schalter startet Peercoin Core 0.15.2 den Staking-Thread
 # trotzdem und stuerzt mit -disablewallet auf dem Raspberry Pi 5 (arm64) mit einem Segmentation Fault (Exit-Code 139) ab.
 # Auf echter Hardware gemessen: mit -nominting laeuft die Node, ohne stuerzt sie ab.
+# -rpcthreads/-rpcworkqueue: mehr Luft fuer kurze Lastspitzen (Standard 4 Threads / Warteschlange 16). Die eigentliche Ursache der
+# Warnung "http work queue depth exceeded" waren blockierte Long-Polls des Pools (siehe stratum/ppcpool/template_manager.py).
 set -- "-conf=$CONF" "-datadir=$DATA_DIR" \
   "-rpcbind=0.0.0.0" "-rpcport=$RPC_PORT" \
-  "-dbcache=$DBCACHE_MB" "-maxconnections=$MAX_CONNECTIONS" "-nominting"
+  "-dbcache=$DBCACHE_MB" "-maxconnections=$MAX_CONNECTIONS" "-nominting" \
+  "-rpcthreads=8" "-rpcworkqueue=64"
 OLD_IFS="$IFS"; IFS=","
 for net in $RPC_ALLOW_IP; do
   [ -n "$net" ] && set -- "$@" "-rpcallowip=$net"
