@@ -19,7 +19,6 @@ from test_address import b58encode
 from test_shares import Client
 from test_template_manager import State, make_fake
 
-PW = "correct horse battery"
 ADDR_A = b58encode(111, bytes(range(20)))           # Regtest-Adressen (Version 111)
 ADDR_B = b58encode(111, bytes(range(1, 21)))
 SCRIPT_A = decode_address(ADDR_A, "regtest").script
@@ -56,7 +55,6 @@ class Harness:
         self.state = RegState()
         self.submitted = []
         self.rt = None
-        self.token = None
         self.clients = []
 
     def wire_node(self, ready=True):
@@ -92,19 +90,10 @@ class Harness:
         await self.rt.start()
         self.rt.manager.retry_delay = 0.05
         self.rt.manager.watch_interval = 0.05
-        if first_run:
-            st, _, _ = await self.api("POST", "/api/auth/setup", {"password": PW, "setup_code": self.rt.setup_code}, token=None)
-            assert st == 200, st
-        st, data, _ = await self.api("POST", "/api/auth/login", {"password": PW}, token=None)
-        assert st == 200, (st, data)
-        self.token = data["token"]
         return self
 
     async def api(self, method, path, body=None, token="auto", query=None, host="192.168.1.5:8780"):
         h = {}
-        t = self.token if token == "auto" else token
-        if t:
-            h["Authorization"] = f"Bearer {t}"
         raw = json.dumps(body).encode() if body is not None else None
         return await handle_request(self.rt.service, method, path, query=query, raw_body=raw, headers=h, ip="10.0.0.9", host=host)
 
@@ -367,7 +356,7 @@ class RestartTest(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         logging.getLogger("ppcpool").setLevel(logging.NOTSET)
 
-    async def test_a_restart_keeps_settings_miners_blocks_and_login(self):
+    async def test_a_restart_keeps_settings_miners_and_blocks(self):
         tmp = tempfile.TemporaryDirectory()
         try:
             h1 = Harness(tmp.name)
@@ -385,7 +374,6 @@ class RestartTest(unittest.IsolatedAsyncioTestCase):
 
             h2 = Harness(tmp.name)
             await h2.start(first_run=False)
-            self.assertIsNone(h2.rt.setup_code)                                              # kein neuer Einrichtungscode
             st, data, _ = await h2.api("GET", "/api/settings")
             self.assertEqual((data["settings"]["payout_address"], data["settings"]["coinbase_tag"]), (ADDR_A, "/kept/"))
             self.assertEqual(h2.rt.miners.get("rig1")["accepted"], 1)                        # Zaehler zurueck

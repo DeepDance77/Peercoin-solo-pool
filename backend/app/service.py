@@ -18,7 +18,6 @@ from ppccommon.units import format_ppc
 from ppcpool.submitter import MATURITY
 
 from . import backup as backup_mod
-from .auth import SESSION_SECONDS, AuthError, AuthStore
 from .db import Database, DatabaseError
 from .events import EventSink
 from .netinfo import ROUTER_HINT, detect_addresses
@@ -49,13 +48,6 @@ class PoolControl(Protocol):
     async def apply_settings(self, changed: dict, settings: dict) -> dict: ...
 
 
-_AUTH_STATUS = {"bad_password": 401, "locked": 429, "weak_password": 400, "bad_setup_code": 403, "already_setup": 409}
-
-
-def _auth_error(exc: AuthError) -> ApiError:
-    return ApiError(_AUTH_STATUS.get(exc.code, 400), exc.code, str(exc))
-
-
 def _int(q: dict, name: str, default: int, lo: int, hi: int) -> int:
     raw = q.get(name)
     if raw in (None, ""):
@@ -77,54 +69,14 @@ def _need(body: Any, **fields: type) -> dict:
 
 
 class ApiService:
-    def __init__(self, *, db: Database, settings: SettingsStore, auth: AuthStore, pool: PoolControl,
+    def __init__(self, *, db: Database, settings: SettingsStore, pool: PoolControl,
                  node_status: Callable[[], Awaitable[dict]], sink: EventSink | None = None, node_rpc: Any = None,
                  backup_dir: str = "backups", db_path: str | None = None, clock: Callable[[], float] = time.time,
                  public_ip_provider: Callable[[], str | None] | None = None, env: dict | None = None):
-        self.db, self.settings, self.auth, self.pool = db, settings, auth, pool
+        self.db, self.settings, self.pool = db, settings, pool
         self.node_status_fn, self.sink, self.node_rpc = node_status, sink, node_rpc
         self.backup_dir, self.db_path = backup_dir, db_path or db.path
         self._clock, self.public_ip_provider, self.env = clock, public_ip_provider, env
-        # scrypt braucht ca. 16 MiB und etliche 10 ms CPU: nie im Event-Loop (dort laeuft das Mining) und hoechstens 2 gleichzeitig
-        self._hash_slots = asyncio.Semaphore(2)
-
-    # ------------------------------------------------------------------ Anmeldung
-    def auth_state(self) -> dict:
-        has = self.auth.has_admin()
-        return {"admin_exists": has, "setup_required": not has}
-
-    async def _hashed(self, fn: Callable[[], Any]) -> Any:
-        async with self._hash_slots:
-            try:
-                return await asyncio.to_thread(fn)
-            except AuthError as exc:
-                raise _auth_error(exc) from None
-
-    async def setup(self, body: Any, ip: str) -> dict:
-        body = _need(body, password=str, setup_code=str)
-        await self._hashed(lambda: self.auth.setup(body["password"], body["setup_code"], ip))
-        return {"ok": True}
-
-    async def login(self, body: Any, ip: str) -> dict:
-        body = _need(body, password=str)
-        token = await self._hashed(lambda: self.auth.login(body["password"], ip))
-        return {"token": token, "expires_in": SESSION_SECONDS}
-
-    def logout(self, token: str | None) -> dict:
-        if token:
-            self.auth.logout(token)
-        return {"ok": True}
-
-    async def change_password(self, body: Any, ip: str) -> dict:
-        body = _need(body, old_password=str, new_password=str)
-        await self._hashed(lambda: self.auth.change_password(body["old_password"], body["new_password"], ip))
-        return {"ok": True, "message": "all sessions were closed, please log in again"}
-
-    def require_auth(self, token: str | None) -> None:
-        if not self.auth.has_admin():
-            raise ApiError(403, "setup_required", "no administrator password has been set yet")
-        if not token or not self.auth.verify(token):
-            raise ApiError(401, "unauthorized", "login required")
 
     # ------------------------------------------------------------------ Status
     def _payout_info(self, s: dict | None = None) -> dict:

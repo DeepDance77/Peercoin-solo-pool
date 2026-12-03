@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from api_env import PW, Env
+from api_env import Env
 from app.service import ApiError
 from ppcpool.address import verify_with_node
 from test_address import b58encode
@@ -21,67 +21,61 @@ class Case(unittest.IsolatedAsyncioTestCase):
         return await self.env.setup_and_login()
 
 
-class AuthFlowTest(Case):
-    async def test_everything_protected_is_locked_before_setup_and_after_without_token(self):
-        st, data, _ = await self.env.call("GET", "/api/overview", token=None)
-        self.assertEqual((st, data["error"]), (403, "setup_required"))
-        st, data, _ = await self.env.call("GET", "/api/auth/state", token=None)
-        self.assertEqual((st, data), (200, {"admin_exists": False, "setup_required": True}))
-        await self.logged_in()
-        st, data, _ = await self.env.call("GET", "/api/overview", token=None)
-        self.assertEqual((st, data["error"]), (401, "unauthorized"))
-        st, _, _ = await self.env.call("GET", "/api/overview")
-        self.assertEqual(st, 200)
+class NoPasswordTest(Case):
+    """Seit 0.2.0 gibt es kein Passwort. Geschuetzt wird per Host- und Origin-Pruefung."""
 
-    async def test_every_protected_route_requires_login(self):
+    async def test_api_is_open_without_login_and_old_auth_routes_are_gone(self):
         from app.routes import ROUTES
-        await self.logged_in()
-        for r in ROUTES:
-            if r.auth:
-                path = r.pattern.replace("{worker}", "rig1").replace("{hash}", "a" * 64).replace("{id}", "1")
-                st, data, _ = await self.env.call(r.method, path, {}, token=None)
-                self.assertEqual(st, 401, f"{r.method} {r.pattern}")
-
-    async def test_setup_wrong_code_weak_password_and_only_once(self):
-        code = self.env.auth.ensure_setup_code()
-        self.assertEqual((await self.env.call("POST", "/api/auth/setup", {"password": PW, "setup_code": "nope"}, token=None))[0], 403)
-        self.assertEqual((await self.env.call("POST", "/api/auth/setup", {"password": "short", "setup_code": code}, token=None))[0], 400)
-        self.assertEqual((await self.env.call("POST", "/api/auth/setup", {"password": PW, "setup_code": code}, token=None))[0], 200)
-        st, data, _ = await self.env.call("POST", "/api/auth/setup", {"password": PW, "setup_code": code}, token=None)
-        self.assertEqual((st, data["error"]), (409, "already_setup"))
-        self.assertTrue((await self.env.call("GET", "/api/auth/state", token=None))[1]["admin_exists"])
-
-    async def test_login_wrong_password_lockout_and_logout(self):
-        await self.logged_in()
-        for _ in range(5):
-            st, _, _ = await self.env.call("POST", "/api/auth/login", {"password": "wrong password!!"}, token=None, ip="9.9.9.9")
-            self.assertEqual(st, 401)
-        st, data, _ = await self.env.call("POST", "/api/auth/login", {"password": PW}, token=None, ip="9.9.9.9")
-        self.assertEqual((st, data["error"]), (429, "locked"))
-        st, data, _ = await self.env.call("POST", "/api/auth/login", {"password": PW}, token=None, ip="8.8.8.8")
+        st, data, _ = await self.env.call("GET", "/api/overview")
         self.assertEqual(st, 200)
-        t2 = data["token"]
-        self.assertEqual((await self.env.call("POST", "/api/auth/logout", token=t2))[0], 200)
-        self.assertEqual((await self.env.call("GET", "/api/overview", token=t2))[0], 401)
+        self.assertFalse([r for r in ROUTES if "/auth/" in r.pattern])
+        for path in ("/api/auth/state", "/api/auth/login", "/api/auth/setup"):
+            st, _, _ = await self.env.call("GET", path)
+            self.assertIn(st, (404, 405), path)
 
-    async def test_change_password_closes_sessions(self):
-        await self.logged_in()
-        old = self.env.token
-        st, data, _ = await self.env.call("POST", "/api/auth/password", {"old_password": PW, "new_password": "a brand new passphrase"})
-        self.assertEqual(st, 200)
-        self.assertEqual((await self.env.call("GET", "/api/overview", token=old))[0], 401)
-        st, data, _ = await self.env.call("POST", "/api/auth/login", {"password": "a brand new passphrase"}, token=None)
+    async def test_authorization_header_is_ignored(self):
+        st, _, _ = await self.env.call("GET", "/api/overview", headers={"Authorization": "Bearer whatever"})
         self.assertEqual(st, 200)
 
-    async def test_token_is_accepted_only_in_the_authorization_header(self):
-        await self.logged_in()
-        st, _, _ = await self.env.call("GET", "/api/overview", token=None, query={"token": self.env.token})
-        self.assertEqual(st, 401)
-        for hdr in ({"Authorization": f"Basic {self.env.token}"}, {"Authorization": "Bearer"}, {"Authorization": self.env.token}):
-            st, _, _ = await self.env.call("GET", "/api/overview", token=None, headers=hdr)
-            self.assertEqual(st, 401, hdr)
-        st, _, _ = await self.env.call("GET", "/api/overview", token=None, headers={"authorization": f"bearer {self.env.token}"})
-        self.assertEqual(st, 200)
+    async def test_foreign_host_names_are_rejected_against_dns_rebinding(self):
+        for host in ("evil.example.com", "evil.example.com:8780", "a.b.c.example.org"):
+            st, data, _ = await self.env.call("GET", "/api/overview", host=host)
+            self.assertEqual((st, data["error"]), (403, "host_not_allowed"), host)
+
+    async def test_local_host_names_are_accepted(self):
+        for host in ("192.168.1.5:8780", "10.0.0.2", "localhost:8780", "[::1]:8780", "umbrel", "umbrel.local:8780",
+                     "5tratumos.local", "pi.lan", None):
+            st, _, _ = await self.env.call("GET", "/api/overview", host=host)
+            self.assertEqual(st, 200, host)
+
+    async def test_allowed_hosts_env_adds_names(self):
+        os.environ["ALLOWED_HOSTS"] = "pool.example.com, other.example.net"
+        try:
+            self.assertEqual((await self.env.call("GET", "/api/overview", host="pool.example.com:443"))[0], 200)
+            self.assertEqual((await self.env.call("GET", "/api/overview", host="evil.example.com"))[0], 403)
+        finally:
+            del os.environ["ALLOWED_HOSTS"]
+
+    async def test_cross_site_changes_are_rejected(self):
+        body = {"settings": {"coinbase_tag": "/x/"}}
+        host = "192.168.1.5:8780"
+        for hdr in ({"Origin": "http://evil.example.com"}, {"Origin": "http://192.168.1.99:8780"}, {"Origin": "null"},
+                    {"Sec-Fetch-Site": "cross-site"}):
+            st, data, _ = await self.env.call("PUT", "/api/settings", body, host=host, headers=hdr)
+            self.assertEqual((st, data["error"]), (403, "cross_site"), hdr)
+        self.assertNotEqual(self.env.settings.get("coinbase_tag"), "/x/")
+
+    async def test_same_origin_and_non_browser_changes_work(self):
+        host = "192.168.1.5:8780"
+        for hdr in ({"Origin": "http://192.168.1.5:8780", "Sec-Fetch-Site": "same-origin"}, {}):
+            st, _, _ = await self.env.call("PUT", "/api/settings", {"settings": {"coinbase_tag": "/ok/"}}, host=host, headers=hdr)
+            self.assertEqual(st, 200)
+
+    async def test_payout_change_still_needs_confirmation(self):
+        self.assertEqual((await self.env.call("PUT", "/api/payout", {"address": ADDR_A}))[0], 200)
+        st, d, _ = await self.env.call("PUT", "/api/payout", {"address": ADDR_B})        # Aendern: nur mit Bestaetigung
+        self.assertEqual(st, 409)
+        self.assertEqual((await self.env.call("PUT", "/api/payout", {"address": ADDR_B, "confirm": True}))[0], 200)
 
 
 class StatusTest(Case):
@@ -114,7 +108,7 @@ class StatusTest(Case):
         await self.logged_in()
         st, data, _ = await self.env.call("GET", "/api/health")
         self.assertEqual((st, data["ok"], data["node"]["mining_ready"], data["pool"]["running"], data["database"]["version"]), (200, True, True, True, 1))
-        st, live, _ = await self.env.call("GET", "/api/health/live", token=None)
+        st, live, _ = await self.env.call("GET", "/api/health/live")
         self.assertEqual((st, live), (200, {"ok": True}))
 
 
@@ -398,10 +392,7 @@ class BackupApiTest(Case):
         self.assertEqual(st, 200, d)
         self.assertTrue(d["safety_backup"].startswith("ppc-pool-before-restore-"))
         self.assertEqual(self.env.settings.get("coinbase_tag"), "/OLD/")            # Datenbank wieder offen und zurueckgesetzt
-        self.assertEqual((await self.env.call("GET", "/api/overview"))[0], 401)     # alle Sitzungen wurden geschlossen
-        st, data, _ = await self.env.call("POST", "/api/auth/login", {"password": PW}, token=None)
-        self.assertEqual(st, 200)
-        self.assertEqual((await self.env.call("GET", "/api/overview", token=data["token"]))[0], 200)
+        self.assertEqual((await self.env.call("GET", "/api/overview"))[0], 200)
 
     async def test_restore_rejects_bad_names_and_unknown_backups(self):
         await self.logged_in()

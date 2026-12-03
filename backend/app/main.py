@@ -6,8 +6,7 @@ Transport (HTTP und WebSocket) und das Ausliefern des Frontends. Pruefung bei di
 (siehe docs/LIVE-CHECKS.md).
 
 Sicherheit:
-- Anmeldung nur per `Authorization: Bearer` (kein Cookie, kein CSRF). Der WebSocket authentifiziert sich mit der
-  ERSTEN Nachricht {"token": "..."}; das Token steht nie in einer URL (und damit in keinem Log).
+- Kein Passwort (ab 0.2.0). Host-/Origin-Pruefung in routes.check_request_origin; der WebSocket prueft dasselbe.
 - Keine OpenAPI-/Swagger-Seiten.
 - Hinter einem Proxy (Umbrel) ist die Client-IP die des Proxys. Nur mit TRUST_PROXY=1 wird X-Forwarded-For
   beachtet; das nur setzen, wenn der Proxy es zuverlaessig selbst setzt.
@@ -20,11 +19,11 @@ import asyncio
 import os
 from typing import Any, Callable
 
-from .routes import MAX_BODY, handle_request
-from .service import ApiService
-from .ws import Hub
+from urllib.parse import urlsplit
 
-WS_AUTH_TIMEOUT = 10.0
+from .routes import MAX_BODY, check_request_origin, handle_request
+from .service import ApiError, ApiService
+from .ws import Hub
 
 
 def build_csp(frame_ancestors_extra: str = "") -> str:
@@ -72,16 +71,18 @@ def create_app(service: ApiService, hub: Hub, *, static_dir: str | None = None, 
     async def ws_endpoint(websocket: WebSocket) -> None:
         await websocket.accept()
         try:
-            first = await asyncio.wait_for(websocket.receive_json(), WS_AUTH_TIMEOUT)
-            token = first.get("token") if isinstance(first, dict) else None
-            if not service.auth.has_admin() or not service.auth.verify(token):
-                await websocket.close(code=4401)
-                return
+            check_request_origin("GET", dict(websocket.headers), websocket.headers.get("host"))
+            origin = websocket.headers.get("origin")
+            if origin and urlsplit(origin).netloc.lower() != (websocket.headers.get("host") or "").strip().lower():
+                raise ApiError(403, "cross_site", "origin mismatch")
             sub = hub.subscribe()
             if sub is None:
                 await websocket.close(code=4429)
                 return
-        except (asyncio.TimeoutError, WebSocketDisconnect, ValueError, KeyError):
+        except ApiError:
+            await websocket.close(code=4403)
+            return
+        except (WebSocketDisconnect, ValueError, KeyError):
             try:
                 await websocket.close(code=4400)
             except RuntimeError:
