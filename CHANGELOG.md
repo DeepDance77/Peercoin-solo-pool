@@ -2,6 +2,11 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.1 (2026-12-03)
+- **Blockfund-Fehler behoben, gefunden im Regtest gegen einen echten Peercoin Core 0.15.2:** Die Node meldet `rules: ["csv"]` (SegWit nicht aktiv), liefert aber trotzdem ein `default_witness_commitment`. Der Pool schrieb daraufhin Witness-Daten in die Coinbase, und die Node lehnte den Block mit `unexpected-witness` ab. Jetzt wird das Commitment nur noch verwendet, wenn `segwit` in `rules` steht.
+- Live-Test bestanden: danach nahm die echte Node alle 3 Testblöcke an (Raspberry Pi 5, Regtest).
+- Neue Tests: `test_commitment_is_ignored_unless_segwit_is_active`, `test_commitment_without_active_segwit_gives_block_without_witness`.
+
 ## 0.2.0 (2026-12-03)
 - **Kein Passwort und keine Ersteinrichtung mehr.** Das Dashboard öffnet direkt. Entfernt: Login, Abmelden, Passwort ändern, Einrichtungscode, `/api/auth/*`, Token im Browser.
 - Neuer Schutz ohne Passwort: Host-Allow-List gegen DNS-Rebinding (`ALLOWED_HOSTS` für eigene Namen), Herkunftsprüfung für alle Änderungen und für den WebSocket. Auszahladresse ändern verlangt weiter eine Bestätigung. Hinweis „kein Passwort“ in Fußzeile und unter Einstellungen.
