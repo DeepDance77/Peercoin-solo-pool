@@ -3,28 +3,22 @@ import assert from "node:assert/strict";
 import { ApiClient, ApiRequestError } from "../src/lib/api.ts";
 
 interface Call { url: string; init: RequestInit }
-function client(handler: (url: string, init: RequestInit) => Response | Promise<Response>, token: string | null = "tok", onUnauthorized?: () => void) {
+function client(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
   const calls: Call[] = [];
   const api = new ApiClient({
-    getToken: () => token, onUnauthorized, timeoutMs: 200,
+    timeoutMs: 200,
     fetch: (async (url: string, init: RequestInit) => { calls.push({ url, init }); return handler(url, init); }) as unknown as typeof fetch,
   });
   return { api, calls };
 }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
-test("sendet das Token nur im Authorization-Header und baut Abfragen ohne leere Werte", async () => {
+test("baut Abfragen ohne leere Werte und sendet keine Anmeldedaten", async () => {
   const { api, calls } = client(() => json({ shares: [], total: 0 }));
   await api.shares({ limit: 5, status: "rejected", worker: undefined, since: 0 });
   const c = calls[0]!;
   assert.equal(c.url, "/api/shares?limit=5&status=rejected&since=0");
-  assert.equal((c.init.headers as Record<string, string>)["Authorization"], "Bearer tok");
-  assert.ok(!c.url.includes("tok"));
-});
-test("ohne Token wird kein Header gesendet", async () => {
-  const { api, calls } = client(() => json({ admin_exists: true, setup_required: false }), null);
-  await api.authState();
-  assert.equal((calls[0]!.init.headers as Record<string, string>)["Authorization"], undefined);
+  assert.equal((c.init.headers as Record<string, string>)["Authorization"], undefined);
 });
 test("PUT sendet JSON mit Content-Type; Auszahladresse mit Bestaetigung", async () => {
   const { api, calls } = client(() => json({ changed: [] }));
@@ -52,20 +46,9 @@ test("Serverfehler werden zu ApiRequestError mit Code, Meldung und Details", asy
     return true;
   });
 });
-test("401 mit Token meldet 'abgemeldet'; 401 bei Anmeldung (falsches Passwort) nicht", async () => {
-  let unauthorized = 0;
-  const { api } = client(() => json({ error: "unauthorized", message: "login required" }, 401), "tok", () => unauthorized++);
-  await assert.rejects(api.overview());
-  assert.equal(unauthorized, 1);
-  const { api: api2 } = client(() => json({ error: "bad_password", message: "invalid password" }, 401), "tok", () => unauthorized++);
-  await assert.rejects(api2.login("x"));
-  assert.equal(unauthorized, 1);
-});
-test("401 ohne Token loest kein Abmelden aus", async () => {
-  let n = 0;
-  const { api } = client(() => json({ error: "unauthorized", message: "x" }, 401), null, () => n++);
-  await assert.rejects(api.overview());
-  assert.equal(n, 0);
+test("403 vom Host-/Origin-Schutz wird als Fehler mit Code gemeldet", async () => {
+  const { api } = client(() => json({ error: "host_not_allowed", message: "x" }, 403));
+  await assert.rejects(api.overview(), { code: "host_not_allowed", status: 403 });
 });
 test("Netzwerkfehler, Zeitueberschreitung und kaputte Antworten", async () => {
   const net = client(() => { throw new TypeError("fetch failed"); });

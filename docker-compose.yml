@@ -1,5 +1,5 @@
 # Peercoin Solo Pool: Node + Pool (Stratum + Dashboard). Start:  cp .env.example .env && docker compose up -d
-# Das Dashboard erreichst du unter http://<IP-des-Geraets>:8780 (Einrichtungscode: docker compose logs pool | grep -i einrichtung).
+# Das Dashboard erreichst du unter http://<IP-des-Geraets>:8780 (kein Passwort).
 # NICHT AUSGEFUEHRT in der Entwicklungsumgebung (kein Docker-Daemon). Die Datei ist mit `docker compose config` auf Gueltigkeit geprueft.
 name: peercoin-solo-pool
 
@@ -55,7 +55,7 @@ services:
       - secrets:/secrets
     ports:
       - "${STRATUM_PORT:-9876}:9876"      # Miner (der Port im Container bleibt 9876, siehe docs/15-docker.md)
-      - "${DASHBOARD_PORT:-8780}:8780"    # Dashboard (nur im Heimnetz betreiben oder mit Passwort absichern)
+      - "${DASHBOARD_PORT:-8780}:8780"    # Dashboard (kein Passwort: nur im Heimnetz betreiben)
     networks: [internal, edge]
     mem_limit: ${POOL_MEM_LIMIT:-512m}
     read_only: true

@@ -1,5 +1,5 @@
-// WebSocket-Verbindung fuer Live-Daten. Anmeldung per ERSTER Nachricht (das Token steht nie in der URL). Verbindet sich mit
-// wachsender Wartezeit (und Streuung) neu. Bei Close-Code 4401 (Sitzung ungueltig) wird NICHT erneut verbunden.
+// WebSocket-Verbindung fuer Live-Daten. Ohne Anmeldung. Verbindet sich mit wachsender Wartezeit (und Streuung) neu.
+// Bei Close-Code 4403 (Host/Herkunft nicht erlaubt) wird NICHT erneut verbunden.
 import type { LiveMessage } from "./types.ts";
 
 export type LiveState = "connecting" | "open" | "closed";
@@ -9,17 +9,14 @@ interface SocketLike {
   onmessage: ((ev: { data: unknown }) => void) | null;
   onclose: ((ev: { code: number }) => void) | null;
   onerror: ((ev: unknown) => void) | null;
-  send(data: string): void;
   close(): void;
 }
 export type SocketFactory = (url: string) => SocketLike;
 
 export interface LiveOptions {
   url: string;
-  getToken: () => string | null;
   onMessage: (topic: string, data: unknown) => void;
   onState?: (state: LiveState) => void;
-  onUnauthorized?: () => void;
   socketFactory?: SocketFactory;
   schedule?: (fn: () => void, ms: number) => () => void;
   random?: () => number;
@@ -69,14 +66,12 @@ export class LiveConnection {
   }
 
   private connect(): void {
-    const token = this.o.getToken();
-    if (!token) { this.setState("closed"); return; }
     this.setState("connecting");
     const factory = this.o.socketFactory ?? ((u: string) => new WebSocket(u) as unknown as SocketLike);
     let sock: SocketLike;
     try { sock = factory(this.o.url); } catch { this.scheduleReconnect(); return; }
     this.socket = sock;
-    sock.onopen = () => { sock.send(JSON.stringify({ token })); this.setState("open"); };
+    sock.onopen = () => { this.setState("open"); };
     sock.onmessage = (ev) => {
       this.attempt = 0;
       try {
@@ -90,7 +85,7 @@ export class LiveConnection {
       this.socket = null;
       this.setState("closed");
       if (this.stopped) return;
-      if (ev.code === 4401) { this.stopped = true; this.o.onUnauthorized?.(); return; }
+      if (ev.code === 4403) { this.stopped = true; return; }
       this.scheduleReconnect(ev.code === 4429);
     };
   }

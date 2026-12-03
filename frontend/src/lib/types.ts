@@ -2,9 +2,6 @@
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "muted";
 
-export interface AuthState { admin_exists: boolean; setup_required: boolean }
-export interface LoginResult { token: string; expires_in: number }
-
 export interface WindowEntry {
   window: number; hashrate: number | null; shares: number; rel_error: number | null; partial: boolean; reliable?: boolean;
 }

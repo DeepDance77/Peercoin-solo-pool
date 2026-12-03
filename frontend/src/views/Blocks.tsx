@@ -23,7 +23,7 @@ export function Blocks() {
   if (!res.data) return <Loading what="Blöcke" />;
   const rows = blockRows(res.data.blocks);
   return (
-    <Panel title="F · Blockhistorie" actions={<span className="note">{formatNumber(res.data.total)} Einträge</span>}>
+    <Panel title="Blockhistorie" actions={<span className="note">{formatNumber(res.data.total)} Einträge</span>}>
       <p className="note">Ein Block gilt erst als gefunden, wenn die Node ihn angenommen hat. „Zur Node übermittelt“ ist noch keine Annahme. Die Belohnung ist nach 501 Bestätigungen (Mainnet) auszahlbar.</p>
       <Table
         head={[{ text: "Höhe", num: true }, { text: "Hash" }, { text: "Gefunden" }, { text: "Worker" }, { text: "Belohnung", num: true }, { text: "Auszahladresse" }, { text: "Einreichung" }, { text: "Bestätigungen", num: true }, { text: "Auszahlung" }, { text: "" }]}

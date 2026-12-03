@@ -85,12 +85,8 @@ export const ATTEMPT_OUTCOME: LabelMap = {
 };
 
 export const KNOWN_ERRORS: Record<string, string> = {
-  unauthorized: "Bitte erneut anmelden.",
-  setup_required: "Es wurde noch kein Administrator-Passwort festgelegt.",
-  bad_password: "Falsches Passwort.",
-  locked: "Zu viele Fehlversuche. Bitte später erneut versuchen.",
-  weak_password: "Das Passwort ist zu schwach (mindestens 10 Zeichen, nicht zu eintönig).",
-  bad_setup_code: "Der Einrichtungscode ist falsch.",
+  host_not_allowed: "Dieser Hostname ist nicht erlaubt. Rufe das Dashboard über die IP-Adresse oder einen lokalen Namen auf (oder trage den Namen in ALLOWED_HOSTS ein).",
+  cross_site: "Die Anfrage kam von einer fremden Webseite und wurde abgelehnt.",
   already_setup: "Es gibt bereits einen Administrator.",
   confirmation_required: "Diese Aktion muss ausdrücklich bestätigt werden.",
   network: "Keine Verbindung zum Pool. Läuft er noch?",

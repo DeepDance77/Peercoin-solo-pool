@@ -23,8 +23,8 @@ test("Share-, Ablehnungs-, Miner- und Difficulty-Gruende", () => {
   for (const s of ["initial", "retarget", "burst", "idle", "config"]) assert.ok(DIFFICULTY_REASON[s], s);
 });
 test("Fehlertexte: bekannte Codes auf Deutsch, sonst die Meldung des Servers", () => {
-  assert.match(describeError("bad_password", "invalid password"), /Falsches Passwort/);
-  assert.match(describeError("locked", "x"), /Fehlversuche/);
+  assert.match(describeError("host_not_allowed", "x"), /Hostname/);
+  assert.match(describeError("cross_site", "x"), /fremden Webseite/);
   assert.equal(describeError("something_new", "Meldung vom Server"), "Meldung vom Server");
   assert.equal(describeError("something_new", ""), "something_new");
 });

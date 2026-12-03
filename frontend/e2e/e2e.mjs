@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
@@ -42,30 +43,30 @@ try {
   page.on("pageerror", (e) => consoleProblems.push("pageerror: " + e.message));
   const t = (text) => page.getByText(text, { exact: false }).first();
 
-  await check("Anmeldeseite, falsches Passwort wird abgewiesen", async () => {
+  await check("Start ohne Anmeldung, Logo und Name oben rechts", async () => {
     await page.goto(base);
-    await page.getByRole("heading", { name: "Peercoin Solo Pool" }).waitFor();
-    await page.getByLabel("Passwort").fill("falsch-falsch-falsch");
-    await page.getByRole("button", { name: "Anmelden" }).click();
-    await t("Falsches Passwort").waitFor();
-  });
-  await check("Anmeldung mit richtigem Passwort", async () => {
-    await page.getByLabel("Passwort").fill(ready.pw);
-    await page.getByRole("button", { name: "Anmelden" }).click();
-    await page.getByRole("heading", { name: /A · Peercoin-Node/ }).waitFor();
+    await page.getByRole("heading", { name: /Peercoin-Node/ }).waitFor();
+    assert.equal(await page.getByLabel(/Passwort/).count(), 0, "kein Passwortfeld");
+    assert.equal(await page.getByRole("button", { name: /Anmelden|Abmelden/ }).count(), 0, "keine An-/Abmeldung");
+    const brand = page.locator("a.brand");
+    assert.match(await brand.innerText(), /DeepDance\s+PPC Solo Node/i);
+    assert.equal(await brand.locator("svg.logo").count(), 1, "Logo vorhanden");
+    const box = await brand.boundingBox();
+    assert.ok(box.x > 1280 / 2, `Marke steht rechts (Beginn bei ${box.x})`);
+    assert.ok(box.y < 80, "Marke steht oben");
   });
   await check("Übersicht: Node, Pool, Wallet, Difficulty, Blockfund", async () => {
-    await page.getByRole("heading", { name: /B · Solo-Mining-Pool/ }).waitFor();
-    await page.getByRole("heading", { name: /D · Wallet/ }).waitFor();
-    await page.getByRole("heading", { name: /E · Difficulty/ }).waitFor();
+    await page.getByRole("heading", { name: /Solo-Mining-Pool/ }).waitFor();
+    await page.getByRole("heading", { name: /Wallet/ }).waitFor();
+    await page.getByRole("heading", { name: /Difficulty/ }).waitFor();
     const blocks = await page.locator('[data-key="blocks"] .v').innerText();
     assert.equal(blocks.trim(), "1", "genau ein gefundener Block (keine Doppelzählung)");
     await t("Schätzung aus Shares").waitFor();
     await page.screenshot({ path: join(shots, "uebersicht-desktop.png"), fullPage: true });
   });
   await check("Miner: rig1 online, rig2 offline", async () => {
-    await page.getByRole("link", { name: "Miner" }).click();
-    await page.getByRole("heading", { name: /C · Miner/ }).waitFor();
+    await page.getByRole("navigation").getByRole("link", { name: "Miner" }).click();
+    await page.getByRole("heading", { name: /Miner/ }).waitFor();
     await page.getByRole("row", { name: /rig1.*127\.0\.0\.1/ }).waitFor();
     assert.match(await page.getByRole("row", { name: /rig1.*127\.0\.0\.1/ }).innerText(), /Online|Keine Shares/i);   // verbunden (Keine Shares = verbunden, aber seit Kurzem ohne Share)
     assert.match(await page.getByRole("row", { name: /rig2.*Offline/ }).innerText(), /Offline/i);
@@ -74,7 +75,7 @@ try {
   });
   await check("Blöcke: Eintrag mit Status und Verlauf", async () => {
     await page.getByRole("link", { name: "Blöcke" }).click();
-    await page.getByRole("heading", { name: /F · Blockhistorie/ }).waitFor();
+    await page.getByRole("heading", { name: /Blockhistorie/ }).waitFor();
     const row = page.getByRole("row").nth(1);
     await row.waitFor();
     assert.match(await row.innerText(), /1\.000/);
@@ -111,7 +112,7 @@ try {
     await page.getByRole("button", { name: /^Speichern/ }).click();
     await t("Gespeichert").waitFor();
     await page.reload();
-    await page.getByRole("link", { name: "Einstellungen" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Einstellungen" }).click();
     await page.getByLabel(/^Minimum/).waitFor();
     assert.equal(await page.getByLabel(/^Minimum/).inputValue(), "2");
   });
@@ -132,17 +133,30 @@ try {
     await t("ersetzt alle aktuellen Pool-Daten").waitFor();
     await page.getByRole("button", { name: "Abbrechen" }).click();
   });
-  await check("Abmelden führt zur Anmeldeseite", async () => {
-    await page.getByRole("button", { name: "Abmelden" }).click();
-    await page.getByRole("button", { name: "Anmelden" }).waitFor();
+  await check("Marke und Warnhinweis auf jeder Seite sichtbar", async () => {
+    for (const [tab, name] of [["uebersicht", "Übersicht"], ["miner", "Miner"], ["bloecke", "Blöcke"], ["diagnose", "Diagnose"], ["verbindung", "Verbindung"], ["einstellungen", "Einstellungen"]]) {
+      await page.getByRole("navigation").getByRole("link", { name }).click();
+      await page.waitForFunction((t) => location.hash === "#/" + t, tab);
+      await page.locator("a.brand").waitFor();
+      assert.match(await page.locator("a.brand").innerText(), /DeepDance/);
+      assert.match(await page.locator("footer.app-footer").innerText(), /kein Passwort/i);
+    }
+  });
+  await check("Fremder Host und fremde Herkunft werden abgewiesen", async () => {
+    const raw = (method, path, headers, body) => new Promise((res, rej) => {
+      const rq = httpRequest({ host: "127.0.0.1", port: Number(ready.port), method, path, headers }, (r) => { r.resume(); r.on("end", () => res(r.statusCode)); });
+      rq.on("error", rej); rq.end(body);
+    });
+    assert.equal(await raw("GET", "/api/overview", { Host: "evil.example.com" }), 403, "fremder Hostname");
+    assert.equal(await raw("GET", "/api/overview", { Host: `127.0.0.1:${ready.port}` }), 200, "eigene Adresse");
+    assert.equal(await raw("PUT", "/api/settings", { Host: `127.0.0.1:${ready.port}`, Origin: "http://evil.example.com", "Content-Type": "application/json" }, "{}"), 403, "fremde Herkunft");
   });
   await check("Smartphone-Ansicht ohne waagerechtes Scrollen", async () => {
     const m = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 });
     const p = await m.newPage();
     await p.goto(base);
-    await p.getByLabel("Passwort").fill(ready.pw);
-    await p.getByRole("button", { name: "Anmelden" }).click();
-    await p.getByRole("heading", { name: /A · Peercoin-Node/ }).waitFor();
+    await p.getByRole("heading", { name: /Peercoin-Node/ }).waitFor();
+    assert.match(await p.locator("a.brand").innerText(), /DeepDance/);
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     await p.screenshot({ path: join(shots, "uebersicht-handy.png"), fullPage: true });
     assert.ok(overflow <= 1, `Seite ${overflow}px zu breit`);

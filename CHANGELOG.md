@@ -2,6 +2,13 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.0 (2026-12-03)
+- **Kein Passwort und keine Ersteinrichtung mehr.** Das Dashboard öffnet direkt. Entfernt: Login, Abmelden, Passwort ändern, Einrichtungscode, `/api/auth/*`, Token im Browser.
+- Neuer Schutz ohne Passwort: Host-Allow-List gegen DNS-Rebinding (`ALLOWED_HOSTS` für eigene Namen), Herkunftsprüfung für alle Änderungen und für den WebSocket. Auszahladresse ändern verlangt weiter eine Bestätigung. Hinweis „kein Passwort“ in Fußzeile und unter Einstellungen.
+- Neues Design: **DeepDance PPC Solo Node** mit neuem Logo oben rechts auf jeder Seite, farbige Bereiche je Seite, aufgeräumtere Karten und Tabellen, Bereichsbuchstaben aus den Titeln entfernt.
+- Healthcheck des Pool-Containers ruft jetzt `/api/health/live` auf.
+- Ein Update behält alle Daten; die Datei `secrets/setup-code` aus 0.1.x wird beim Start gelöscht.
+
 ## [Unreleased]
 
 ## [0.1.4]
