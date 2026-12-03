@@ -26,7 +26,6 @@ from ppcpool.template_manager import TemplateManager
 from ppcpool.vardiff import VarDiffController, VarDiffManager
 from ppccommon.rpc import RpcClient
 
-from .auth import AuthStore
 from .backup import create_backup
 from .db import Database
 from .events import EventSink
@@ -71,7 +70,6 @@ class PoolRuntime:
         self.payout = None
         self._tasks: list[asyncio.Task] = []
         self._stopping = False
-        self.setup_code: str | None = None
 
     # ------------------------------------------------------------------ Aufbau
     async def start(self) -> "PoolRuntime":
@@ -79,11 +77,10 @@ class PoolRuntime:
         self.db = Database(os.path.join(self.data_dir, "pool.db")).open()
         self.settings_store = SettingsStore(self.db, self.clock)
         self.cfg = self.settings_store.get_all()                      # zwischengespeichert: der Mining-Pfad fragt nie die DB
-        self.auth = AuthStore(self.db, setup_code_path=os.path.join(self.secrets_dir, "setup-code"), clock=self.clock)
-        self.setup_code = self.auth.ensure_setup_code()
-        if self.setup_code:
-            log.warning("Erstes Einrichten: Einrichtungscode %s (auch in %s)", self.setup_code,
-                        os.path.join(self.secrets_dir, "setup-code"))
+        try:                                                         # Rest aus Version <= 0.1.x: es gibt kein Passwort mehr
+            os.remove(os.path.join(self.secrets_dir, "setup-code"))
+        except OSError:
+            pass
         self.sink = EventSink(self.db, lambda: self.cfg, clock=self.clock)
         self.miners = MinerRegistry(clock=self.clock)
         self.miners.import_state(self.sink.load_miners())
@@ -111,7 +108,7 @@ class PoolRuntime:
             on_block=self.submitter.handle_candidate, clock=self.clock)
         self.server.share_handler = self.validator
         self.control = LocalPoolControl(self)
-        self.service = ApiService(db=self.db, settings=self.settings_store, auth=self.auth, pool=self.control,
+        self.service = ApiService(db=self.db, settings=self.settings_store, pool=self.control,
                                   node_status=self._node_status, sink=self.sink, node_rpc=self.rpc,
                                   backup_dir=os.path.join(self.data_dir, "backups"), clock=self.clock, env=self.env)
         self.publisher = Publisher(self.hub, self.service.overview, self.iv["publish"])

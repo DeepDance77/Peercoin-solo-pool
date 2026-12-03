@@ -1,17 +1,20 @@
 """Routentabelle und Dispatcher (Phase 11d). Unabhaengig vom Web-Framework.
 
 Die FastAPI-Schicht ruft nur `handle_request` auf. Hier liegt alles, was getestet sein muss:
-Pfadzuordnung, Anmeldepflicht, JSON-Pruefung, Fehlerabbildung (nie ein Stacktrace nach aussen) und Sicherheits-Header.
-Authentifizierung ausschliesslich per `Authorization: Bearer <Token>` (kein Cookie, daher kein CSRF-Risiko)."""
+Pfadzuordnung, Host-/Origin-Schutz, JSON-Pruefung, Fehlerabbildung (nie ein Stacktrace nach aussen) und Sicherheits-Header.
+Es gibt KEIN Passwort und keine Anmeldung (ab 0.2.0). Schutz: nur im lokalen Netz erreichbar machen (siehe docs/12)."""
 from __future__ import annotations
 
 import inspect
+import ipaddress
 import json
 import logging
 import math
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from .service import ApiError, ApiService
 
@@ -27,8 +30,7 @@ class Route:
     method: str
     pattern: str
     handler: str
-    auth: bool = True
-    args: tuple = ()          # welche Kontextwerte der Handler bekommt: path, query, body, token, ip, host, user
+    args: tuple = ()          # welche Kontextwerte der Handler bekommt: path, query, body, ip, host, user
 
     @property
     def regex(self) -> re.Pattern:
@@ -36,12 +38,7 @@ class Route:
 
 
 ROUTES: list[Route] = [
-    Route("GET", "/api/health/live", "_live", auth=False),
-    Route("GET", "/api/auth/state", "auth_state", auth=False),
-    Route("POST", "/api/auth/setup", "setup", auth=False, args=("body", "ip")),
-    Route("POST", "/api/auth/login", "login", auth=False, args=("body", "ip")),
-    Route("POST", "/api/auth/logout", "logout", args=("token",)),
-    Route("POST", "/api/auth/password", "change_password", args=("body", "ip")),
+    Route("GET", "/api/health/live", "_live"),
     Route("GET", "/api/overview", "overview"),
     Route("GET", "/api/node", "node"),
     Route("GET", "/api/pool", "pool_info"),
@@ -98,15 +95,50 @@ def parse_body(raw: bytes | None) -> Any:
         raise ApiError(400, "bad_json", "request body is not valid JSON") from None
 
 
-def extract_token(headers: dict[str, str] | None) -> str | None:
-    if not headers:
-        return None
-    for k, v in headers.items():
-        if k.lower() == "authorization" and isinstance(v, str):
-            parts = v.split(None, 1)
-            if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
-                return parts[1].strip()
-    return None
+def _hostname(value: str | None) -> str:
+    """Host-Header oder Origin-Host -> Hostname ohne Port, klein geschrieben (IPv6 in eckigen Klammern bleibt erkannt)."""
+    v = (value or "").strip().lower()
+    if v.startswith("["):
+        return v[1:v.find("]")] if "]" in v else v
+    return v.rsplit(":", 1)[0] if v.count(":") == 1 else v
+
+
+def host_allowed(value: str | None, extra: tuple[str, ...] = ()) -> bool:
+    """Schutz gegen DNS-Rebinding: Das Dashboard hat kein Passwort, deshalb antwortet es nur auf Namen, die im lokalen
+    Netz ueblich sind: IP-Adressen, localhost, Namen ohne Punkt (umbrel, raspberrypi), *.local/*.lan/*.home/*.internal,
+    sowie Namen aus ALLOWED_HOSTS. Ein Angreifer-Name wie evil.example.com wird abgelehnt."""
+    h = _hostname(value)
+    if not h:
+        return True                      # kein Host-Header (kein Browser): nichts zu pruefen
+    if h in extra or h == "localhost":
+        return True
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        pass
+    return "." not in h or h.endswith((".local", ".lan", ".home", ".internal", ".localdomain", ".localhost"))
+
+
+def allowed_hosts_from_env(env: dict | None = None) -> tuple[str, ...]:
+    raw = (env if env is not None else os.environ).get("ALLOWED_HOSTS", "")
+    return tuple(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+def check_request_origin(method: str, headers: dict[str, str] | None, host: str | None) -> None:
+    """Ohne Passwort ist dies der Schutz vor fremden Webseiten im Browser des Besitzers (CSRF / DNS-Rebinding)."""
+    h = {str(k).lower(): v for k, v in (headers or {}).items() if isinstance(v, str)}
+    host_header = host or h.get("host")
+    if not host_allowed(host_header, allowed_hosts_from_env()):
+        raise ApiError(403, "host_not_allowed", "this host name is not allowed (set ALLOWED_HOSTS to add it)")
+    if method in ("POST", "PUT", "PATCH", "DELETE"):
+        if h.get("sec-fetch-site") == "cross-site":
+            raise ApiError(403, "cross_site", "cross-site requests are not allowed")
+        origin = h.get("origin")
+        if origin and origin != "null" and host_header and urlsplit(origin).netloc.lower() != host_header.strip().lower():
+            raise ApiError(403, "cross_site", "request origin does not match the dashboard address")
+        if origin == "null":
+            raise ApiError(403, "cross_site", "request origin is not allowed")
 
 
 def match(method: str, path: str) -> tuple[Route | None, dict[str, str], list[str]]:
@@ -140,11 +172,9 @@ async def handle_request(service: ApiService, method: str, path: str, *, query: 
                 out_headers["Allow"] = ", ".join(sorted(set(allowed)))
                 raise ApiError(405, "method_not_allowed", f"{method} is not allowed here")
             raise ApiError(404, "not_found", "unknown endpoint")
-        token = extract_token(headers)
-        if route.auth:
-            service.require_auth(token)
+        check_request_origin(method, headers, host)
         body = parse_body(raw_body) if method in ("POST", "PUT") else None
-        ctx = {"body": body, "ip": ip, "token": token, "host": host, "user": "admin", "query": dict(query or {})}
+        ctx = {"body": body, "ip": ip, "host": host, "user": "admin", "query": dict(query or {})}
         args: list[Any] = []
         for a in route.args:
             args.append(params[a.split(":", 1)[1]] if a.startswith("path:") else ctx[a])

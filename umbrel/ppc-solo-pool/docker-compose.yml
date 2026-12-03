@@ -62,5 +62,5 @@ services:
     ports:
       - "9876:9876"   # Stratum fuer die Miner
       # Dashboard direkt im Heimnetz. Noetig, weil 5tratumOS (gemessen, v0.8.56) keinen app_proxy-Container startet und die
-      # App-Kachel direkt <IP>:8780 oeffnet. Das Dashboard hat ein eigenes Passwort. Auf umbrelOS umgeht dieser Port den App-Proxy.
+      # App-Kachel direkt <IP>:8780 oeffnet. Das Dashboard hat kein Passwort (nur im Heimnetz). Auf umbrelOS umgeht dieser Port den App-Proxy.
       - "8780:8780"

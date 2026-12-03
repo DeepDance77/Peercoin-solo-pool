@@ -3,14 +3,11 @@ import json
 import os
 import tempfile
 
-from app.auth import AuthStore
 from app.db import Database
 from app.events import EventSink
 from app.routes import handle_request
 from app.service import ApiService
 from app.settings import SettingsStore
-
-PW = "correct horse battery"
 
 
 class FakePool:
@@ -52,7 +49,6 @@ class Env:
         self.db = Database(os.path.join(d, "data", "pool.db")).open()
         self.clock = [1_700_000_000.0]
         self.settings = SettingsStore(self.db, clock=lambda: self.clock[0])
-        self.auth = AuthStore(self.db, setup_code_path=os.path.join(d, "secrets", "setup-code"), clock=lambda: self.clock[0])
         self.sink = EventSink(self.db, self.settings.get_all, clock=lambda: self.clock[0])
         self.pool = FakePool()
         self.node = {"state": "synced", "chain": "main", "blocks": 1000, "headers": 1000, "peers": 8, "mining_ready": True,
@@ -60,31 +56,21 @@ class Env:
 
         async def node_status():
             return dict(self.node)
-        self.service = ApiService(db=self.db, settings=self.settings, auth=self.auth, pool=self.pool, node_status=node_status,
+        self.service = ApiService(db=self.db, settings=self.settings, pool=self.pool, node_status=node_status,
                                   sink=self.sink, node_rpc=node_rpc, backup_dir=os.path.join(d, "backups"),
                                   clock=lambda: self.clock[0], env=env if env is not None else {})
-        self.token = None
 
     def close(self):
         if self.db._conn is not None:
             self.db.close()
         self.tmp.cleanup()
 
-    async def call(self, method, path, body=None, *, token="auto", query=None, raw=None, host=None, ip="192.168.1.20", headers=None):
+    async def call(self, method, path, body=None, *, query=None, raw=None, host=None, ip="192.168.1.20", headers=None, **_ignored):
         h = dict(headers or {})
-        if token == "auto":
-            token = self.token
-        if token:
-            h["Authorization"] = f"Bearer {token}"
         if raw is None and body is not None:
             raw = json.dumps(body).encode()
         return await handle_request(self.service, method, path, query=query, raw_body=raw, headers=h, ip=ip, host=host)
 
     async def setup_and_login(self):
-        code = self.auth.ensure_setup_code()
-        st, _, _ = await self.call("POST", "/api/auth/setup", {"password": PW, "setup_code": code}, token=None)
-        assert st == 200, st
-        st, data, _ = await self.call("POST", "/api/auth/login", {"password": PW}, token=None)
-        assert st == 200, (st, data)
-        self.token = data["token"]
+        """Frueher: Einrichtung und Anmeldung. Seit 0.2.0 gibt es kein Passwort mehr; der Name bleibt fuer die vielen Aufrufer."""
         return self
