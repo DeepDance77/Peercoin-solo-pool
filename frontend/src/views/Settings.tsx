@@ -129,35 +129,9 @@ function SettingsForm({ data, reload }: { data: SettingsResponse; reload: () => 
   );
 }
 
-// ------------------------------------------------------------------ Passwort
-function PasswordSection() {
-  const { api } = useApp();
-  const [oldPw, setOld] = useState(""); const [newPw, setNew] = useState(""); const [again, setAgain] = useState("");
-  const [busy, setBusy] = useState(false); const [note, setNote] = useState<Note>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (newPw !== again) { setNote({ tone: "bad", text: "Die beiden neuen Passwörter sind nicht gleich." }); return; }
-    setBusy(true);
-    try { const r = await api.changePassword(oldPw, newPw); setNote({ tone: "ok", text: r.message || "Passwort geändert." }); setOld(""); setNew(""); setAgain(""); }
-    catch (err) { setNote({ tone: "bad", text: errorText(err) }); }
-    finally { setBusy(false); }
-  };
-  return (
-    <Panel title="Passwort ändern">
-      <form onSubmit={submit}>
-        <Field id="pw-old" label="Aktuelles Passwort"><input id="pw-old" type="password" autoComplete="current-password" value={oldPw} onChange={onVal(setOld)} /></Field>
-        <Field id="pw-new" label="Neues Passwort" help="Mindestens 10 Zeichen."><input id="pw-new" type="password" autoComplete="new-password" value={newPw} onChange={onVal(setNew)} /></Field>
-        <Field id="pw-again" label="Neues Passwort wiederholen"><input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={onVal(setAgain)} /></Field>
-        {note ? <Message tone={note.tone}>{note.text}</Message> : null}
-        <button className="btn" type="submit" disabled={busy || !oldPw || !newPw}>Passwort ändern</button>
-      </form>
-    </Panel>
-  );
-}
-
 // ------------------------------------------------------------------ Sicherung
 function BackupSection({ reload }: { reload: () => void }) {
-  const { api, logout } = useApp();
+  const { api, refreshOverview } = useApp();
   const list = useLoad(() => api.backups(), [api], 0);
   const [restoring, setRestoring] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -173,7 +147,7 @@ function BackupSection({ reload }: { reload: () => void }) {
   const restore = async () => {
     if (!restoring) return;
     setBusy(true); setError(null);
-    try { await api.restoreBackup(restoring); setRestoring(null); setNote({ tone: "ok", text: "Wiederhergestellt. Bitte neu anmelden." }); void logout(); }
+    try { await api.restoreBackup(restoring); setRestoring(null); setNote({ tone: "ok", text: "Wiederhergestellt." }); list.reload(); reload(); void refreshOverview(); }
     catch (e) { setError(errorText(e)); }
     finally { setBusy(false); }
   };
@@ -209,7 +183,7 @@ function BackupSection({ reload }: { reload: () => void }) {
       </div>
       {restoring ? (
         <Confirm title="Sicherung wiederherstellen" danger confirmText="Alles ersetzen und wiederherstellen" busy={busy} onConfirm={() => void restore()} onCancel={() => setRestoring(null)}>
-          <p>„{restoring}“ ersetzt <strong>alle</strong> aktuellen Pool-Daten (Einstellungen, Blockhistorie, Statistik). Das kann nicht rückgängig gemacht werden. Du wirst danach abgemeldet.</p>
+          <p>„{restoring}“ ersetzt <strong>alle</strong> aktuellen Pool-Daten (Einstellungen, Blockhistorie, Statistik). Das kann nicht rückgängig gemacht werden.</p>
           {error ? <Message tone="bad">{error}</Message> : null}
         </Confirm>
       ) : null}
@@ -226,8 +200,16 @@ export function Settings() {
     <>
       <PayoutSection data={s.data} reload={s.reload} />
       <SettingsForm data={s.data} reload={s.reload} />
-      <PasswordSection />
       <BackupSection reload={s.reload} />
+      <Panel title="Zugriff und Sicherheit">
+        <p>Dieses Dashboard hat <strong>kein Passwort</strong>. Jeder, der es im Netzwerk erreichen kann, darf Einstellungen ändern, auch die Auszahladresse.</p>
+        <ul className="plain">
+          <li>Betreibe den Pool nur im eigenen Heimnetz und gib den Dashboard-Port (8780) nie im Router frei.</li>
+          <li>Für die Miner genügt der Stratum-Port. Das Dashboard braucht keine Freigabe nach außen.</li>
+          <li>Eine geänderte Auszahladresse verlangt eine Bestätigung und wird im Ereignisprotokoll festgehalten.</li>
+          <li>Anfragen von fremden Webseiten und fremden Hostnamen werden abgewiesen.</li>
+        </ul>
+      </Panel>
     </>
   );
 }

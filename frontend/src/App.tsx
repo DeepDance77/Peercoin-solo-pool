@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./store.tsx";
-import { Login } from "./views/Login.tsx";
+import { Logo } from "./Logo.tsx";
 import { Overview } from "./views/Overview.tsx";
 import { Miners } from "./views/Miners.tsx";
 import { Blocks } from "./views/Blocks.tsx";
@@ -19,7 +19,7 @@ function currentRoute(): string {
 }
 
 function Shell() {
-  const { live, logout } = useApp();
+  const { live } = useApp();
   const [route, setRoute] = useState(currentRoute());
   useEffect(() => {
     const on = () => setRoute(currentRoute());
@@ -31,25 +31,30 @@ function Shell() {
   return (
     <>
       <header className="app-header">
+        <div className="inner top">
+          <div className="title">
+            <span className="app-name">Peercoin Solo Pool</span>
+            <span className="live" title="Verbindung für Live-Daten"><span className={`dot ${live === "open" ? "ok" : live === "connecting" ? "warn" : ""}`} />{liveText}</span>
+          </div>
+          <a className="brand" href="#/uebersicht" aria-label="DeepDance PPC Solo Node">
+            <span className="wordmark"><b>DeepDance</b><i>PPC Solo Node</i></span>
+            <Logo size={54} />
+          </a>
+        </div>
         <div className="inner">
-          <div className="brand"><img src="/favicon.svg" alt="" width={24} height={24} />Peercoin Solo Pool</div>
           <nav className="tabs" aria-label="Bereiche">
-            {ROUTES.map((r) => <a key={r.id} href={`#/${r.id}`} aria-current={r.id === route ? "page" : undefined}>{r.label}</a>)}
+            {ROUTES.map((r) => <a key={r.id} data-tab={r.id} href={`#/${r.id}`} aria-current={r.id === route ? "page" : undefined}>{r.label}</a>)}
           </nav>
-          <span className="live" title="Verbindung für Live-Daten"><span className={`dot ${live === "open" ? "ok" : live === "connecting" ? "warn" : ""}`} />{liveText}</span>
-          <button className="btn secondary" onClick={() => void logout()}>Abmelden</button>
         </div>
       </header>
-      <main><View /></main>
+      <main data-page={route}><View /></main>
+      <footer className="app-footer">
+        DeepDance PPC Solo Node · Dieses Dashboard hat kein Passwort. Nur im eigenen Heimnetz betreiben und nie ins Internet freigeben.
+      </footer>
     </>
   );
 }
 
-function Gate() {
-  const { loggedIn } = useApp();
-  return loggedIn ? <Shell /> : <Login />;
-}
-
 export function App({ baseUrl = "" }: { baseUrl?: string }) {
-  return <AppProvider baseUrl={baseUrl}><Gate /></AppProvider>;
+  return <AppProvider baseUrl={baseUrl}><Shell /></AppProvider>;
 }

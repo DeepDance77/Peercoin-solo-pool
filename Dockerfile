@@ -36,5 +36,5 @@ VOLUME ["/data", "/secrets"]
 EXPOSE 9876 8780
 # Lebenszeichen der API (ohne Anmeldung): antwortet nur, wenn Prozess, Datenbank und HTTP-Schicht arbeiten.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
-  CMD ["python", "-c", "import os,sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:%s/api/auth/state' % os.environ.get('DASHBOARD_PORT','8780'), timeout=5).status == 200 else 1)"]
+  CMD ["python", "-c", "import os,sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:%s/api/health/live' % os.environ.get('DASHBOARD_PORT','8780'), timeout=5).status == 200 else 1)"]
 ENTRYPOINT ["/usr/bin/tini", "--", "python", "-m", "app"]

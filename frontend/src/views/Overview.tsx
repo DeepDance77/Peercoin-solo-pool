@@ -22,19 +22,19 @@ export function Overview() {
       <Banner banner={pool.banner} />
       {!overview.payout.configured ? <Message tone="warn">Es ist noch keine Auszahladresse hinterlegt. Ohne sie gibt der Pool keine Jobs aus. Trage sie unter „Einstellungen“ ein.</Message> : null}
 
-      <Panel title="A · Peercoin-Node" actions={<Badge label={node.status} />}>
+      <Panel title="Peercoin-Node" actions={<Badge label={node.status} />}>
         <Cards cards={node.cards} />
         {node.warnings.map((w) => <p className="note" key={w}>{w}</p>)}
       </Panel>
 
-      <Panel title="B · Solo-Mining-Pool" actions={<Badge label={pool.status} />}>
+      <Panel title="Solo-Mining-Pool" actions={<Badge label={pool.status} />}>
         <Cards cards={pool.cards} />
         <h3 style={{ marginTop: "1rem" }}>Hashrate (Schätzung aus eingereichten Shares)</h3>
         <Table head={[{ text: "Fenster" }, { text: "Hashrate", num: true }, { text: "Shares", num: true }, { text: "Hinweis" }]}
           rows={pool.hashrates.map((h) => [h.label, h.text, formatNumber(h.shares), <span className="note" key="n">{h.note}</span>])} empty="Keine Daten." />
       </Panel>
 
-      <Panel title="D · Wallet und Auszahlung">
+      <Panel title="Wallet und Auszahlung">
         {wallet.configured ? (
           <>
             <Cards cards={[
@@ -55,7 +55,7 @@ export function Overview() {
         ) : <p className="muted">Noch kein Block gefunden. Das ist beim Solo-Mining normal: Die Wahrscheinlichkeit hängt allein von deiner Hashrate im Verhältnis zum Netzwerk ab.</p>}
       </Panel>
 
-      <Panel title="E · Difficulty">
+      <Panel title="Difficulty">
         {diff.error ? <Message tone="warn">{diff.error}</Message> : null}
         {diff.data ? (
           <>

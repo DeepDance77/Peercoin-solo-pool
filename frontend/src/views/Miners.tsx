@@ -17,7 +17,7 @@ export function Miners() {
   return (
     <>
       {miners.error ? <Message tone="warn">Aktualisierung fehlgeschlagen: {miners.error}</Message> : null}
-      <Panel title="C · Miner" actions={<span className="note">{t.miners_online} online · {t.miners_offline} offline · Hashrate ist eine Schätzung</span>}>
+      <Panel title="Miner" actions={<span className="note">{t.miners_online} online · {t.miners_offline} offline · Hashrate ist eine Schätzung</span>}>
         <Table
           head={[{ text: "Worker" }, { text: "Status" }, { text: "IP" }, { text: "Hashrate (5 Min)", num: true }, { text: "Ø", num: true }, { text: "Difficulty", num: true },
             { text: "Akzeptiert", num: true }, { text: "Abgelehnt", num: true }, { text: "Letzter Share" }, { text: "Verbunden" }, { text: "Abbrüche", num: true }, { text: "" }]}

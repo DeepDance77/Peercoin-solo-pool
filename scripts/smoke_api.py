@@ -16,7 +16,7 @@ try:
 except ImportError:
     sys.exit("fastapi/httpx fehlen: pip install fastapi httpx uvicorn")
 
-from api_env import PW, Env          # noqa: E402
+from api_env import Env          # noqa: E402
 from app.main import create_app      # noqa: E402
 from app.ws import Hub               # noqa: E402
 
@@ -35,36 +35,29 @@ app = create_app(env.service, hub, static_dir=None)
 client = TestClient(app)
 
 check("Lebenszeichen ohne Anmeldung", client.get("/api/health/live").json() == {"ok": True})
-check("Zustand: Einrichtung noetig", client.get("/api/auth/state").json()["setup_required"] is True)
-check("geschuetzter Pfad vor Einrichtung gesperrt", client.get("/api/overview").status_code == 403)
-code = env.auth.ensure_setup_code()
-check("Einrichtung mit Code", client.post("/api/auth/setup", json={"password": PW, "setup_code": code}).status_code == 200)
-check("Anmeldung mit falschem Passwort", client.post("/api/auth/login", json={"password": "wrong password!"}).status_code == 401)
-r = client.post("/api/auth/login", json={"password": PW})
-check("Anmeldung", r.status_code == 200)
-auth = {"Authorization": "Bearer " + r.json()["token"]}
-check("ohne Token gesperrt", client.get("/api/overview").status_code == 401)
-check("Uebersicht mit Token", client.get("/api/overview", headers=auth).status_code == 200)
-check("Sicherheits-Header", client.get("/api/overview", headers=auth).headers.get("x-content-type-options") == "nosniff")
-check("unbekannter Pfad 404", client.get("/api/gibtsnicht", headers=auth).status_code == 404)
-check("falsche Methode 405", client.delete("/api/settings", headers=auth).status_code == 405)
-check("kaputtes JSON 400", client.put("/api/settings", content=b"{kaputt", headers=auth).status_code == 400)
-check("Einstellung aendern", client.put("/api/settings", json={"settings": {"stratum_port": 4000}}, headers=auth).status_code == 200)
-check("ueberlanger Body 413", client.put("/api/settings", content=b"x" * 1_200_000, headers={**auth, "content-length": "1200000"}).status_code == 413)
+check("Uebersicht ohne Anmeldung", client.get("/api/overview").status_code == 200)
+check("keine Login-Routen mehr", client.post("/api/auth/login", json={"password": "x"}).status_code in (404, 405))
+check("Sicherheits-Header", client.get("/api/overview").headers.get("x-content-type-options") == "nosniff")
+check("fremder Host abgewiesen", client.get("/api/overview", headers={"host": "evil.example.com"}).status_code == 403)
+check("fremde Herkunft abgewiesen", client.put("/api/settings", json={"settings": {"stratum_port": 4000}},
+                                              headers={"origin": "http://evil.example.com"}).status_code == 403)
+check("unbekannter Pfad 404", client.get("/api/gibtsnicht").status_code == 404)
+check("falsche Methode 405", client.delete("/api/settings").status_code == 405)
+check("kaputtes JSON 400", client.put("/api/settings", content=b"{kaputt").status_code == 400)
+check("Einstellung aendern", client.put("/api/settings", json={"settings": {"stratum_port": 4000}}).status_code == 200)
+check("ueberlanger Body 413", client.put("/api/settings", content=b"x" * 1_200_000, headers={"content-length": "1200000"}).status_code == 413)
 check("keine Swagger-Seite", client.get("/docs").status_code in (404, 405))
 
 with client.websocket_connect("/ws") as ws:
-    ws.send_json({"token": auth["Authorization"].split()[1]})
     hub.publish("overview", {"hello": "world"})
     msg = ws.receive_json()
     check("WebSocket liefert Nachrichten", msg == {"topic": "overview", "data": {"hello": "world"}}, msg)
 try:
-    with client.websocket_connect("/ws") as ws:
-        ws.send_json({"token": "falsch"})
+    with client.websocket_connect("/ws", headers={"origin": "http://evil.example.com"}) as ws:
         ws.receive_json()
-    check("WebSocket mit falschem Token abgewiesen", False)
+    check("WebSocket mit fremder Herkunft abgewiesen", False)
 except Exception:
-    check("WebSocket mit falschem Token abgewiesen", True)
+    check("WebSocket mit fremder Herkunft abgewiesen", True)
 
 env.close()
 print("\n%d Fehler" % len(failures) if failures else "\nAlles in Ordnung")

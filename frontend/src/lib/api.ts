@@ -1,7 +1,7 @@
-// API-Client fuer das Backend. fetch und Token-Speicher sind austauschbar (Tests). Authentifizierung nur per Bearer-Header.
+// API-Client fuer das Backend. fetch und Token-Speicher sind austauschbar (Tests). Ohne Passwort (ab 0.2.0).
 import type {
-  ApiErrorBody, Attempt, AuthState, BackupEntry, BlockDetail, BlocksResponse, ConnectionInfo, DiagnosticStats, DifficultyView, ErrorEntry,
-  LoginResult, MinersResponse, Miner, NodeInfo, Overview, PayoutResponse, PoolEvent, PoolInfo, SettingsResponse, ShareDetail, SharesResponse,
+  ApiErrorBody, Attempt, BackupEntry, BlockDetail, BlocksResponse, ConnectionInfo, DiagnosticStats, DifficultyView, ErrorEntry,
+  MinersResponse, Miner, NodeInfo, Overview, PayoutResponse, PoolEvent, PoolInfo, SettingsResponse, ShareDetail, SharesResponse,
   Settings, UpdateSettingsResult,
 } from "./types.ts";
 
@@ -15,8 +15,6 @@ export class ApiRequestError extends Error {
 export interface ApiOptions {
   baseUrl?: string;
   fetch?: typeof fetch;
-  getToken: () => string | null;
-  onUnauthorized?: () => void;
   timeoutMs?: number;
 }
 type Query = Record<string, string | number | undefined | null>;
@@ -29,7 +27,7 @@ export class ApiClient {
     this.doFetch = opts.fetch ?? ((...a) => fetch(...a));
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, query?: Query, authPath = false): Promise<T> {
+  private async request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
     let url = this.base + path;
     if (query) {
       const qs = new URLSearchParams();
@@ -38,8 +36,6 @@ export class ApiClient {
       if (s) url += "?" + s;
     }
     const headers: Record<string, string> = { Accept: "application/json" };
-    const token = this.opts.getToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.opts.timeoutMs ?? 15000);
@@ -60,22 +56,12 @@ export class ApiClient {
     }
     if (!res.ok) {
       const err = (data ?? {}) as Partial<ApiErrorBody>;
-      if (res.status === 401 && token && !authPath) this.opts.onUnauthorized?.();
       throw new ApiRequestError(res.status, err.error ?? "http_error", err.message ?? `Fehler ${res.status}`, err.details);
     }
     return data as T;
   }
 
   private get<T>(path: string, query?: Query) { return this.request<T>("GET", path, undefined, query); }
-
-  // --- Anmeldung (401 hier bedeutet "falsches Passwort", nicht "Sitzung abgelaufen")
-  authState() { return this.request<AuthState>("GET", "/api/auth/state", undefined, undefined, true); }
-  setup(password: string, setupCode: string) { return this.request<{ ok: boolean }>("POST", "/api/auth/setup", { password, setup_code: setupCode }, undefined, true); }
-  login(password: string) { return this.request<LoginResult>("POST", "/api/auth/login", { password }, undefined, true); }
-  logout() { return this.request<{ ok: boolean }>("POST", "/api/auth/logout", undefined, undefined, true); }
-  changePassword(oldPassword: string, newPassword: string) {
-    return this.request<{ ok: boolean; message: string }>("POST", "/api/auth/password", { old_password: oldPassword, new_password: newPassword }, undefined, true);
-  }
 
   // --- Lesen
   overview() { return this.get<Overview>("/api/overview"); }

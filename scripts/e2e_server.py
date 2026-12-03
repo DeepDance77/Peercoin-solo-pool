@@ -3,7 +3,7 @@
 Startet den ECHTEN Pool (Backend, Stratum, SQLite) gegen einen simulierten Core, legt Beispieldaten an (Blockfund, abgelehnte
 Shares, zwei Miner) und liefert das gebaute Frontend (frontend/dist) plus /api/* ueber dieselbe Anfrage-Logik wie die
 FastAPI-Schicht (routes.handle_request). Die FastAPI-/uvicorn-Schicht selbst wird hier NICHT ausgefuehrt.
-Aufruf:  python scripts/e2e_server.py [dist-Ordner]     Ausgabe: 'READY <port> <passwort>' sobald bereit."""
+Aufruf:  python scripts/e2e_server.py [dist-Ordner]     Ausgabe: 'READY <port> ok' sobald bereit."""
 import asyncio
 import json
 import logging
@@ -17,7 +17,7 @@ for p in ("common", "backend", "stratum", "tests"):
     sys.path.insert(0, os.path.join(ROOT, p))
 
 from app.routes import handle_request            # noqa: E402
-from test_runtime import ADDR_A, PW, Harness, wait_for   # noqa: E402
+from test_runtime import ADDR_A, Harness, wait_for   # noqa: E402
 
 
 async def seed(h: Harness) -> None:
@@ -53,7 +53,7 @@ def make_handler(h: Harness, dist: str):
             u = urlsplit(target)
             if u.path.startswith("/api/"):
                 st, data, hdrs = await handle_request(h.rt.service, method, u.path, query=dict(parse_qsl(u.query)), raw_body=body or None,
-                                                      headers={"Authorization": headers.get("authorization", "")} if headers.get("authorization") else {},
+                                                      headers=headers,
                                                       ip="127.0.0.1", host=headers.get("host"))
                 payload = json.dumps(data).encode()
                 ctype = "application/json"
@@ -88,7 +88,7 @@ async def main() -> None:
     try:
         await seed(h)
         srv = await asyncio.start_server(make_handler(h, dist), "127.0.0.1", 0)
-        print(f"READY {srv.sockets[0].getsockname()[1]} {PW}", flush=True)
+        print(f"READY {srv.sockets[0].getsockname()[1]} ok", flush=True)
         async with srv:
             await asyncio.get_running_loop().run_in_executor(None, sys.stdin.readline)   # Ende, wenn stdin schliesst
     finally:

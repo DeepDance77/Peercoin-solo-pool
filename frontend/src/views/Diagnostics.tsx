@@ -28,7 +28,7 @@ export function Diagnostics() {
 
   return (
     <>
-      <Panel title="G · Mining-Diagnose">
+      <Panel title="Mining-Diagnose">
         <Cards cards={[
           { key: "checked", label: "Geprüfte Shares", value: formatNumber(st.checked) },
           { key: "accepted", label: "Akzeptierte Shares", value: formatNumber(st.accepted) },

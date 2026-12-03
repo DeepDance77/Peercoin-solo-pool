@@ -16,7 +16,7 @@ Phasen 1–19 sind geschrieben und gegen eine **simulierte** Node getestet (Back
 Raspberry Pi 5 (4 GB, besser 8 GB) mit SSD, oder ein AMD64-/ARM64-Linux-Rechner; Docker mit Compose; ausreichend Speicher für die Blockchain (ab 100 GB frei empfohlen, oder `PRUNE_MB` setzen); Internet für die Node.
 
 ## Installation
-- **Raspberry Pi 5 / Debian / Ubuntu:** [`docs/16-raspberry-pi.md`](docs/16-raspberry-pi.md). Kurzfassung: `cp .env.example .env`, `docker compose up -d`, Einrichtungscode mit `docker compose logs pool | grep -i einrichtung`, Dashboard `http://<IP>:8780`.
+- **Raspberry Pi 5 / Debian / Ubuntu:** [`docs/16-raspberry-pi.md`](docs/16-raspberry-pi.md). Kurzfassung: `cp .env.example .env`, `docker compose up -d`, Dashboard `http://<IP>:8780` (kein Passwort, nur im Heimnetz betreiben).
 - **Umbrel:** eigener App-Store, siehe [`docs/18-umbrel.md`](docs/18-umbrel.md).
 - **5tratumOS:** [`docs/17-5tratumos.md`](docs/17-5tratumos.md) (Einbindung fremder Stores ungeklärt).
 
@@ -72,7 +72,7 @@ Frontend: `cd frontend && npm install && npm test`.
 - [`docs/08-blockeinreichung.md`](docs/08-blockeinreichung.md) Blockbau, Einreichung und Status
 - [`docs/09-vardiff.md`](docs/09-vardiff.md) VarDiff (Share-Difficulty je Miner)
 - [`docs/10-miner-verwaltung.md`](docs/10-miner-verwaltung.md) Miner-Verwaltung und Hashrate
-- [`docs/11-backend.md`](docs/11-backend.md) Backend, Datenbank, API, Anmeldung
+- [`docs/11-backend.md`](docs/11-backend.md) Backend, Datenbank, API, Zugriffsschutz
 - [`docs/19-lizenzen-abhaengigkeiten.md`](docs/19-lizenzen-abhaengigkeiten.md) Lizenzen, Versionierung, Workflows
 - [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md) Prüfungen, die nur auf echter Hardware möglich sind
 

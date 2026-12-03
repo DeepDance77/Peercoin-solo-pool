@@ -18,18 +18,17 @@ class FakeSocket {
   drop(code = 1006) { this.onclose?.({ code }); }
 }
 
-function setup(token: string | null = "tok") {
+function setup() {
   FakeSocket.all = [];
   const timers: Array<{ fn: () => void; ms: number; cancelled: boolean }> = [];
   const states: LiveState[] = [];
   const messages: Array<[string, unknown]> = [];
-  let unauthorized = 0;
   const live = new LiveConnection({
-    url: "ws://x/ws", getToken: () => token, onMessage: (t, d) => messages.push([t, d]), onState: (s) => states.push(s),
-    onUnauthorized: () => unauthorized++, socketFactory: (u) => new FakeSocket(u) as never, random: () => 0.5,
+    url: "ws://x/ws", onMessage: (t, d) => messages.push([t, d]), onState: (s) => states.push(s),
+    socketFactory: (u) => new FakeSocket(u) as never, random: () => 0.5,
     schedule: (fn, ms) => { const t = { fn, ms, cancelled: false }; timers.push(t); return () => { t.cancelled = true; }; },
   });
-  return { live, timers, states, messages, unauthorized: () => unauthorized };
+  return { live, timers, states, messages };
 }
 const last = () => FakeSocket.all[FakeSocket.all.length - 1]!;
 
@@ -37,13 +36,12 @@ test("URL: ws bei http, wss bei https", () => {
   assert.equal(wsUrlFor({ protocol: "http:", host: "pool.lan:8780" }), "ws://pool.lan:8780/ws");
   assert.equal(wsUrlFor({ protocol: "https:", host: "pool.example.org" }), "wss://pool.example.org/ws");
 });
-test("Anmeldung per erster Nachricht, Token nie in der URL", () => {
+test("verbindet ohne Anmeldung und sendet nichts", () => {
   const { live, states } = setup();
   live.start();
   assert.deepEqual(states, ["connecting"]);
   last().open();
-  assert.deepEqual(JSON.parse(last().sent[0]!), { token: "tok" });
-  assert.ok(!last().url.includes("tok"));
+  assert.equal(last().sent.length, 0);
   assert.deepEqual(states, ["connecting", "open"]);
 });
 test("Nachrichten werden verteilt, kaputte ignoriert", () => {
@@ -54,13 +52,6 @@ test("Nachrichten werden verteilt, kaputte ignoriert", () => {
   last().message({ ohne: "topic" });
   last().message({ topic: "block", data: 5 });
   assert.deepEqual(messages, [["overview", { a: 1 }], ["block", 5]]);
-});
-test("ohne Token wird gar nicht erst verbunden", () => {
-  const { live, states } = setup(null);
-  live.start();
-  assert.equal(FakeSocket.all.length, 0);
-  assert.deepEqual(states.length, 0);
-  assert.equal(live.state, "closed");
 });
 test("Verbindungsabbruch fuehrt zu Wiederverbindung mit wachsender Wartezeit, Erfolg setzt zurueck", () => {
   const { live, timers } = setup();
@@ -78,11 +69,10 @@ test("Wartezeit ist nach oben begrenzt und hat Streuung", () => {
   assert.equal(backoffDelay(3, 1000, 30000, () => 0), 6400);
   assert.equal(backoffDelay(3, 1000, 30000, () => 1), 9600);
 });
-test("Close-Code 4401 (Sitzung ungueltig): kein Wiederverbinden, Abmelden melden", () => {
-  const { live, timers, unauthorized } = setup();
-  live.start(); last().open(); last().drop(4401);
+test("Close-Code 4403 (Host oder Herkunft nicht erlaubt): kein Wiederverbinden", () => {
+  const { live, timers } = setup();
+  live.start(); last().open(); last().drop(4403);
   assert.equal(timers.length, 0);
-  assert.equal(unauthorized(), 1);
   assert.equal(live.state, "closed");
 });
 test("Close-Code 4429 (zu viele Clients): lange Wartezeit", () => {
@@ -113,7 +103,7 @@ test("Fehler beim Erzeugen des Sockets fuehrt zu Wiederholung statt Absturz", ()
   FakeSocket.all = [];
   const timers: number[] = [];
   const live = new LiveConnection({
-    url: "ws://x/ws", getToken: () => "tok", onMessage: () => {}, socketFactory: () => { throw new Error("boom"); }, random: () => 0.5,
+    url: "ws://x/ws", onMessage: () => {}, socketFactory: () => { throw new Error("boom"); }, random: () => 0.5,
     schedule: (_fn, ms) => { timers.push(ms); return () => {}; },
   });
   live.start();

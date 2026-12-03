@@ -17,7 +17,7 @@ ENDPOINTS = {
     "overview": "/api/overview", "node": "/api/node", "pool": "/api/pool", "miners": "/api/miners", "attempts": "/api/attempts",
     "settings": "/api/settings", "payout": "/api/payout", "connection": "/api/connection", "blocks": "/api/blocks",
     "shares": "/api/shares", "diagnostics": "/api/diagnostics/stats", "difficulty": "/api/difficulty", "events": "/api/events",
-    "errors": "/api/errors", "backups": "/api/backups", "health": "/api/health", "auth_state": "/api/auth/state",
+    "errors": "/api/errors", "backups": "/api/backups", "health": "/api/health", "auth_state": "/api/health/live",
 }
 
 

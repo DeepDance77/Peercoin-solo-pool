@@ -73,7 +73,7 @@ else
   info "ss nicht vorhanden: Portpruefung uebersprungen"
 fi
 if have curl; then
-  CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT_DASH/api/auth/state" 2>/dev/null)"
+  CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT_DASH/api/health/live" 2>/dev/null)"
   [ "$CODE" = "200" ] && ok "Dashboard-API antwortet (HTTP 200)" || bad "Dashboard-API antwortet nicht (HTTP ${CODE:-keine Antwort})"
 fi
 say "Lokale IPv4-Adressen: $(hostname -I 2>/dev/null)"
