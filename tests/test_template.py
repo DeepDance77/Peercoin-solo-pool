@@ -77,6 +77,16 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(code_of(lambda: parse_template(gbt(default_witness_commitment="6a24aa21a9ed"))),
                          "bad-witness-commitment")
 
+    def test_commitment_is_ignored_unless_segwit_is_active(self):
+        """Gemessen an Peercoin Core 0.15.2 (Regtest): rules=["csv"] und trotzdem ein default_witness_commitment."""
+        t = parse_template(gbt(rules=["csv"]))
+        self.assertIsNone(t.witness_commitment)
+        self.assertIn("segwit-not-in-rules", t.warnings)
+        self.assertNotIn("no-witness-commitment", t.warnings)
+        self.assertEqual(code_of(lambda: parse_template(gbt(rules=["csv"], default_witness_commitment="6a24aa21a9ed"))),
+                         "bad-witness-commitment")
+        self.assertIsNotNone(parse_template(gbt(rules=["csv", "segwit"])).witness_commitment)
+
     def test_warnings(self):
         t = parse_template(gbt(coinbasevalue=51_000_000, rules=[]))
         self.assertIn("coinbasevalue-above-50-ppc", t.warnings)

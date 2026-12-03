@@ -53,11 +53,13 @@ def run_coro(coro):
     return box["v"]
 
 
-def make_candidate(bits="207fffff", n_txs=2, commitment=True, en2=b"\x00\x00\x00\x07"):
+def make_candidate(bits="207fffff", n_txs=2, commitment=True, en2=b"\x00\x00\x00\x07", rules=None):
     over = {"transactions": [plain_tx(i) for i in range(1, n_txs + 1)]}
     d = gbt(bits=bits, **over)
     if not commitment:
         del d["default_witness_commitment"]
+    if rules is not None:
+        d["rules"] = rules
     tpl = parse_template(d)
     job = CoinbaseJobFactory(decode_address(b58encode(55, HASH160), "main")).build(tpl, "job00001", True, 1_700_000_000)
     reg = JobRegistry()
@@ -137,6 +139,18 @@ class BuildBlockTest(unittest.TestCase):
         blk = decode_block(build_block(cand))
         self.assertEqual(blk["vtx"][0]["vin"][0]["witness"], [])
         self.assertEqual(len(blk["vtx"][0]["vout"]), 1)
+
+    def test_commitment_without_active_segwit_gives_block_without_witness(self):
+        """Echter Peercoin Core (Regtest, 0.2.0): rules=["csv"], aber ein default_witness_commitment ist trotzdem vorhanden.
+        Ein Block mit Witness-Coinbase wird dann mit "unexpected-witness" abgelehnt. Es darf keine Witness-Daten geben."""
+        cand = make_candidate(rules=["csv"])
+        self.assertIsNone(cand.job.template.witness_commitment)
+        raw = build_block(cand)
+        blk = decode_block(raw)
+        self.assertEqual(blk["vtx"][0]["vin"][0]["witness"], [])
+        self.assertEqual(len(blk["vtx"][0]["vout"]), 1)
+        self.assertNotIn(bytes.fromhex("6a24aa21a9ed"), raw)
+        self.assertNotIn(b"\x00\x01", raw[80 + 1 + 4:80 + 1 + 6])      # kein Marker/Flag hinter der Coinbase-Version
 
     def test_tampered_candidates_are_refused(self):
         cand = make_candidate()
