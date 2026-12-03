@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppccommon"
-version = "0.2.1"
+version = "0.2.2"
 description = "Shared helpers (RPC client, units) for Peercoin Solo Pool"
 requires-python = ">=3.11"
 license = { text = "MIT" }
