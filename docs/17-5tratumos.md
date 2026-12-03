@@ -12,7 +12,7 @@ Ob 5tratumOS **eigene (fremde) App-Stores** einbinden kann und wie, ist aus den 
 1. Store-Verzeichnis erzeugen und als eigenes GitHub-Repository veröffentlichen (siehe `docs/18-umbrel.md`).
 2. In der Oberfläche von 5tratumOS nach der Möglichkeit suchen, einen **Community-/Custom-Store per GitHub-URL** hinzuzufügen (so wie in umbrelOS). Wenn vorhanden: URL des Store-Repositorys eintragen, App „Peercoin Solo Pool" installieren.
 3. Wenn 5tratumOS das nicht anbietet: **Nicht** auf dem System herumbasteln. Alternativen: (a) den Hersteller über dessen offizielle Kanäle nach der Einbindung fremder Apps fragen, (b) den Pi mit Raspberry Pi OS betreiben (Phase 16), (c) die Docker-Compose-Variante aus `docker-compose.yml` neben 5tratumOS betreiben – **nur** wenn dessen Dokumentation das ausdrücklich erlaubt.
-4. Nach der Installation: Dashboard über den Port der App öffnen (8780 hinter dem App-Proxy), Einrichtungscode im App-Log, dann wie in Phase 16.
+4. Nach der Installation: Dashboard über den Port der App öffnen (8780 hinter dem App-Proxy), dann wie in Phase 16 (kein Passwort).
 
 ## Anforderungen aus dem Auftrag
 | Anforderung | Stand |
