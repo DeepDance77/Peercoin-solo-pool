@@ -2,6 +2,11 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.2 (2026-12-03)
+- **Zweiter Blockfund-Fehler behoben, gefunden mit der Mainnet-Prüfung:** Die Mainnet-Node meldet `rules: ["csv", "!segwit"]`. Das Ausrufezeichen bedeutet „aktiv und verpflichtend“. Der Pool erkannte nur `segwit` ohne Ausrufezeichen und baute deshalb Blöcke ohne Witness-Commitment. Das ging nur gut, solange keine Transaktion mit Witness-Daten in der Vorlage lag, und hätte sonst einen ungültigen Block ergeben. Jetzt zählt `!segwit` wie `segwit`.
+- Neues Skript `scripts/mainnet_proposal_check.py`: lässt die echte Mainnet-Node einen vom Pool gebauten Block über `getblocktemplate(mode=proposal)` bewerten (ohne Proof-of-Work, es wird nichts eingereicht), mit zwei Gegenproben. Am 2026-12-03 auf dem Pi: gültig mit und ohne Witness-Commitment, beide Gegenproben abgelehnt.
+- Dashboard: Kommt der Live-Kanal nicht zustande (im App-Fenster von 5tratumOS; im normalen Browser ist es „Live“), steht nach 4 s „Aktualisierung alle 10 s“ statt dauerhaft „Verbinde …“.
+
 ## 0.2.1 (2026-12-03)
 - **Blockfund-Fehler behoben, gefunden im Regtest gegen einen echten Peercoin Core 0.15.2:** Die Node meldet `rules: ["csv"]` (SegWit nicht aktiv), liefert aber trotzdem ein `default_witness_commitment`. Der Pool schrieb daraufhin Witness-Daten in die Coinbase, und die Node lehnte den Block mit `unexpected-witness` ab. Jetzt wird das Commitment nur noch verwendet, wenn `segwit` in `rules` steht.
 - Live-Test bestanden: danach nahm die echte Node alle 3 Testblöcke an (Raspberry Pi 5, Regtest).

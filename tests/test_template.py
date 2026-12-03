@@ -87,6 +87,12 @@ class ParseTest(unittest.TestCase):
                          "bad-witness-commitment")
         self.assertIsNotNone(parse_template(gbt(rules=["csv", "segwit"])).witness_commitment)
 
+    def test_mainnet_style_required_rule_with_exclamation_mark_counts_as_active(self):
+        """Echter Mainnet-Core (2026-12-03): rules == ["csv", "!segwit"]. Das Ausrufezeichen heisst: aktiv UND verpflichtend."""
+        t = parse_template(gbt(rules=["csv", "!segwit"]))
+        self.assertIsNotNone(t.witness_commitment)
+        self.assertNotIn("segwit-not-in-rules", t.warnings)
+
     def test_warnings(self):
         t = parse_template(gbt(coinbasevalue=51_000_000, rules=[]))
         self.assertIn("coinbasevalue-above-50-ppc", t.warnings)
