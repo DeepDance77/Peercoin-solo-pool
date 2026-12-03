@@ -57,7 +57,7 @@ main[data-page="diagnose"] { --page: var(--c4); } main[data-page="verbindung"] {
 
 .live { font-size: .8rem; color: var(--muted); display: inline-flex; align-items: center; gap: .35rem; }
 .dot { width: .6rem; height: .6rem; border-radius: 50%; background: #8a91b5; display: inline-block; }
-.dot.ok { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .25); } .dot.warn { background: #fbbf24; } .dot.bad { background: #f87171; }
+.dot.ok { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .25); } .dot.warn { background: #fbbf24; } .dot.info { background: #60a5fa; } .dot.bad { background: #f87171; }
 
 /* Bereiche: jede Karte bekommt ihre eigene Farbe */
 section.panel { --hue: var(--page, var(--c1)); background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--hue);
