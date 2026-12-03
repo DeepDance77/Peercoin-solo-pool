@@ -15,10 +15,9 @@
    - **Fertige Images** (nach Phase 19): `NODE_IMAGE` und `POOL_IMAGE` auf die Images aus der GitHub Container Registry setzen und `docker compose pull`.
    - **Selbst bauen:** die vier `PEERCOIN_*`-Werte eintragen (`peercoin-node/versions.env.example`), danach `docker compose build` (auf dem Pi ARM64 nativ; der Bau des Pool-Images lädt Node-Pakete und dauert einige Minuten).
 4. `docker compose up -d`
-5. Einrichtungscode lesen: `docker compose logs pool | grep -i einrichtung`
-6. Im Browser `http://<IP-des-Pi>:8780` öffnen (**über die IP-Adresse**, damit die Verbindungsseite die richtige Adresse vorschlägt), Passwort festlegen, Auszahladresse eintragen.
-7. Warten, bis die Node synchron ist (Dashboard → Übersicht → Node). Erst dann gibt der Pool Jobs aus.
-8. Miner auf `stratum+tcp://<IP-des-Pi>:9876`, Benutzername `<Adresse>.<Workername>`, Passwort `x` stellen.
+5. Im Browser `http://<IP-des-Pi>:8780` öffnen (**über die IP-Adresse**, damit die Verbindungsseite die richtige Adresse vorschlägt), Auszahladresse eintragen (es gibt kein Passwort).
+6. Warten, bis die Node synchron ist (Dashboard → Übersicht → Node). Erst dann gibt der Pool Jobs aus.
+7. Miner auf `stratum+tcp://<IP-des-Pi>:9876`, Benutzername `<Adresse>.<Workername>`, Passwort `x` stellen.
 
 ## Prüfbericht erzeugen
 ```

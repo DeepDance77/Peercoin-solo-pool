@@ -33,7 +33,7 @@ Ein Umbrel-Community-Store ist ein **eigenes GitHub-Repository**, dessen Wurzel 
 ## Hinweise für Betreiber
 - Dashboard über die **IP-Adresse** aufrufen: Im Container ist die LAN-IP nicht ermittelbar, die Verbindungsseite übernimmt die Adresse aus dem Browser (oder die Einstellung „Pool-Hostname").
 - Das Galerie-Feld ist absichtlich leer: Es gibt noch keine Screenshots von einer echten Installation (die vorhandenen stammen aus dem Test mit simulierten Daten und würden Funktionen vortäuschen).
-- Umbrels App-Proxy kann eine eigene Anmeldung davorsetzen. Das Dashboard hat zusätzlich ein eigenes Passwort.
+- Umbrels App-Proxy kann eine eigene Anmeldung davorsetzen. Das Dashboard selbst hat seit 0.2.0 kein Passwort.
 
 ## Geprüft / nicht geprüft
 Geprüft (automatisch): YAML gültig, keine Platzhalter übrig, ID-Regeln, Pflichtfelder, `APP_HOST` == `<app-id>_web_1`, Port stimmt mit dem Dashboard überein, nur 9876/9901 veröffentlicht, alle Volumes unter `${APP_DATA_DIR}/data`, gemeinsames `/secrets` für Node und Pool, `docker compose config` (mit Attrappe für den von Umbrel gelieferten `app_proxy`), Icon ist gültiges SVG.

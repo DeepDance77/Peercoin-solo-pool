@@ -63,6 +63,6 @@ RPC-Client und Einheiten (`COIN = 1_000_000`) liegen in `common/ppccommon/` und 
 ## 7. Entscheidungen und offene Punkte
 
 - Node-Pruning: Standard wird in Phase 3 nach Messung der Kettengröße entschieden. Mit Pruning sind alte `getblock`-Abfragen nicht möglich, deshalb nutzt die Blockhistorie `getblockheader`.
-- Dashboard-Login: eigenes Admin-Passwort bei der Ersteinrichtung (Argon2-Hash) plus Sitzungstoken. Auf Umbrel kann zusätzlich der `app_proxy` davor liegen.
+- Dashboard ohne Login (ab 0.2.0), geschützt durch Host-/Origin-Prüfung; nur im Heimnetz betreiben.
 - Port 8780 für das Dashboard ist willkürlich gewählt und einstellbar.
 - Testnet-Adresspräfixe sind noch nicht geprüft.

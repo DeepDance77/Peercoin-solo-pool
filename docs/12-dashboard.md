@@ -7,7 +7,7 @@ Das Backend liefert `dist/` aus (`static_dir` in `backend/app/main.py`).
 | Teil | Datei | Aufgabe |
 |---|---|---|
 | Logik (ohne React, vollständig getestet) | `src/lib/*` | API-Client, WebSocket mit Wiederverbindung, Formatierung (deutsch), Bezeichnungen, Darstellungsmodelle, Einstellungs-Validierung |
-| Zustand | `src/store.tsx` | Anmeldung (Token nur im Speicher der Browser-Sitzung), Live-Daten, Abfrage als Ersatz |
+| Zustand | `src/store.tsx` | Live-Daten (keine Anmeldung), Abfrage als Ersatz |
 | Bausteine | `src/ui.tsx` | Karten, Tabellen, Dialoge, Kopieren |
 | Ansichten | `src/views/*` | Übersicht (A Node, B Pool, D Wallet, E Difficulty), Miner (C), Blöcke (F), Diagnose (G), Verbindung, Einstellungen |
 
@@ -19,7 +19,7 @@ Das Backend liefert `dist/` aus (`static_dir` in `backend/app/main.py`).
 - **Auszahladresse:** nur im eigenen Bereich, mit Bestätigungsdialog (alte und neue Adresse); die Prüfung auf Format und Netz macht der Server. Sie erscheint nicht im allgemeinen Formular.
 - **Diagnose:** Zähler getrennt nach geprüft / akzeptiert / abgelehnt / Netzwerk-Target erreicht / Kandidat / eingereicht / von der Node akzeptiert / abgelehnt; je Share Rohdaten (Nonce, Extranonce, nTime, 80-Byte-Header, Hash, Share- und Netzwerk-Target).
 - **Verbindung:** erkannte LAN-Adressen, optional öffentliche IP, Stratum-URL, Benutzername, kopierfertige Konfiguration, Erklärung zur Portfreigabe.
-- **Sicherheit:** Token nur im Authorization-Header (nie in der URL), Anmeldung des WebSocket per erster Nachricht, Wiederherstellung und Adressänderung nur nach Bestätigung, keine Geheimnisse im Frontend.
+- **Sicherheit:** Kein Passwort, dafür Host-/Origin-Schutz im Backend und Warnhinweis in der Fußzeile, Wiederherstellung und Adressänderung nur nach Bestätigung, keine Geheimnisse im Frontend.
 - **Darstellung:** hell/dunkel automatisch, ab 640 px zweispaltige Karten, Tabellen seitlich wischbar.
 
 ## Tests

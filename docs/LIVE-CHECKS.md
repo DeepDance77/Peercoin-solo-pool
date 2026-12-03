@@ -7,7 +7,7 @@ Diese Punkte konnte ich in meiner Umgebung (kein Netzwerk, kein Docker, kein Pi)
 - [ ] Image bauen (amd64 und arm64), Build läuft durch, SHA256 stimmt.
 - [ ] Container starten: `peercoind` läuft, `docker inspect` zeigt `healthy` (Start kann bis zu 10 Minuten dauern).
 - [ ] Node synchronisiert bis zur aktuellen Höhe; Dauer und Datengröße notieren (für die Prune-Entscheidung).
-- [ ] Container neu starten: **kein** erneuter Voll-Sync, Passwort bleibt gleich, RPC erreichbar.
+- [ ] Container neu starten: **kein** erneuter Voll-Sync, RPC-Zugang bleibt gleich, RPC erreichbar.
 - [ ] RPC-Port 9902 ist von außen **nicht** erreichbar.
 - [ ] Tatsächliche Feldnamen von `getblockchaininfo`, `getnetworkinfo`, `getmininginfo`, `getdifficulty`, `getblock` mit der echten Node abgleichen (Ausgabe an mich schicken).
 
@@ -69,21 +69,21 @@ Diese Punkte konnte ich in meiner Umgebung (kein Netzwerk, kein Docker, kein Pi)
 
 ## Phase 11 – Backend und Datenbank
 - [ ] **Rauchtest der FastAPI-Schicht (nicht ausgeführt):** `pip install fastapi httpx uvicorn`, dann im Projektordner `python scripts/smoke_api.py`. Erwartung: nur Zeilen mit `OK`, am Ende „Alles in Ordnung". Bei einem `FEHLER` bitte die Ausgabe schicken.
-- [ ] Pool starten (Phase 15, Docker) und im Log den **Einrichtungscode** finden; im Dashboard das Passwort setzen. Danach muss der Code verschwunden sein (`/secrets/setup-code`).
-- [ ] Login-Sperre: 5-mal falsches Passwort, danach „zu viele Versuche", auch mit richtigem Passwort.
+- [ ] Pool starten (Phase 15, Docker) und das Dashboard ohne Anmeldung öffnen; oben rechts steht „DeepDance PPC Solo Node“ mit Logo, in der Fußzeile der Hinweis „kein Passwort“.
+- [ ] Host-/Origin-Schutz: `curl -H 'Host: evil.example.com' http://<IP>:8780/api/overview` liefert 403; mit der IP-Adresse 200.
 - [ ] Auszahladresse setzen, dann ändern: Ohne Bestätigung muss die Änderung abgelehnt werden. Mit Bestätigung gilt sie sofort und der Miner bekommt einen neuen Job.
 - [ ] Ohne gesetzte Auszahladresse darf ein angeschlossener Miner **keinen Job** bekommen.
-- [ ] Neustart des `pool`-Containers: Einstellungen, Miner-Zähler, Blockverlauf und Login bleiben erhalten, Miner verbinden sich neu.
-- [ ] Datenbank-Backup erstellen und wiederherstellen. Danach muss man sich neu anmelden.
+- [ ] Neustart des `pool`-Containers: Einstellungen, Miner-Zähler, Blockverlauf bleiben erhalten, Miner verbinden sich neu.
+- [ ] Datenbank-Backup erstellen und wiederherstellen.
 - [ ] Pi: Während der Pool läuft `docker stats` beobachten (RAM des `pool`-Containers) und notieren.
 - [ ] Umbrel: Läuft das Dashboard im Rahmen der Umbrel-Oberfläche (iframe)? Falls es leer bleibt, `FRAME_ANCESTORS` auf die Umbrel-Adresse setzen und melden.
-- [ ] Hinter Umbrel oder einem Proxy: `TRUST_PROXY=1` nur setzen, wenn der Proxy `X-Forwarded-For` selbst setzt, sonst gilt die Login-Sperre für alle gemeinsam.
+- [ ] Hinter Umbrel oder einem Proxy: `TRUST_PROXY=1` nur setzen, wenn der Proxy `X-Forwarded-For` selbst setzt, sonst sieht der Pool nur die Proxy-IP.
 
 ## Phase 12 – Dashboard
 - [ ] Im Ordner `frontend/`: `npm install`, dann `npm run typecheck` (mit den echten `@types/react`), `npm test`, `npm run build`. Erwartung: alles ohne Fehler. Bei Typfehlern bitte die Ausgabe schicken (hier lief `tsc` nur mit einer Mini-Typdatei).
 - [ ] Browser-Test mit Playwright: `npm run build`, dann `npm run e2e` (braucht `playwright` und Chromium sowie Python 3.11+). Erwartung: „14 von 14 Browser-Tests bestanden".
 - [ ] Live-Updates: Im Dashboard oben rechts muss „Live" stehen (WebSocket). Steht dort „Aktualisierung per Abfrage", läuft der WebSocket nicht (Proxy/Umbrel?) – bitte melden. Die Daten aktualisieren sich dann trotzdem alle 10 Sekunden.
-- [ ] Ersteinrichtung: Passwort setzen mit dem Einrichtungscode aus dem Pool-Log.
+- [ ] Auszahladresse im Dashboard (Einstellungen) eintragen; es gibt keine Ersteinrichtung mehr.
 - [ ] Dashboard auf dem Smartphone öffnen: keine waagerechte Scrollleiste, Tabellen seitlich wischbar.
 - [ ] Auszahladresse ändern: Bestätigungsdialog zeigt alte und neue Adresse; eine falsche Adresse (anderes Netz) wird abgelehnt.
 

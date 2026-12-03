@@ -18,7 +18,7 @@ Volumes (überleben Updates und Neustarts): `node-data` (Blockchain), `pool-data
 | Anforderung | Umsetzung |
 |---|---|
 | Automatischer Neustart | `restart: unless-stopped` |
-| Healthchecks | Node: `peercoin-cli getblockchaininfo` (Warmup zählt als gesund); Pool: Abruf von `/api/auth/state` |
+| Healthchecks | Node: `peercoin-cli getblockchaininfo` (Warmup zählt als gesund); Pool: Abruf von `/api/health/live` |
 | Begrenzte Logdateien | `json-file`, 10 MB × 3 je Container |
 | Geringer RAM | `mem_limit` (Node 2 GB, Pool 512 MB, per `.env`), `DBCACHE_MB` 300 |
 | Saubere Trennung | zwei Container, ein internes Netz, Nur-Lese-Dateisystem und `cap_drop: ALL` für den Pool |
@@ -30,7 +30,7 @@ Volumes (überleben Updates und Neustarts): `node-data` (Blockchain), `pool-data
 ```
 cp .env.example .env            # Werte anpassen; fuer den Bau aus dem Quelltext die vier PEERCOIN_*-Werte eintragen
 docker compose up -d --build
-docker compose logs pool | grep -i einrichtung     # Einrichtungscode fuer das erste Passwort
+docker compose logs pool | tail                  # Dashboard hat kein Passwort
 ```
 Dashboard: `http://<IP>:8780`. Die Node braucht für die erste Synchronisierung viele Stunden bis Tage (je nach Gerät); das Dashboard zeigt den Fortschritt. Der Pool gibt erst Jobs aus, wenn die Node synchron ist und eine Auszahladresse hinterlegt wurde.
 
