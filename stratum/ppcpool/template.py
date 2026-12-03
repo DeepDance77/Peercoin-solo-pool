@@ -156,7 +156,9 @@ def parse_template(raw: dict, *, pow_limit: int | None = None) -> BlockTemplate:
     # Witness-Daten gehoeren nur in den Block, wenn die Node SegWit als AKTIV meldet ("segwit" in rules). Peercoin Core liefert
     # auch ohne aktives SegWit ein default_witness_commitment; ein Block mit Witness-Coinbase wird dann von der Node mit
     # "unexpected-witness" abgelehnt (gegen einen echten Core im Regtest gemessen, 0.2.0). Deshalb entscheidet allein `rules`.
-    segwit_active = "segwit" in (raw.get("rules") or [])
+    # Bitcoin-Core-Knoten melden eine verpflichtende aktive Regel mit Ausrufezeichen ("!segwit", BIP9). Auf dem Mainnet steht dort
+    # deshalb ["csv", "!segwit"]; im Regtest nur ["csv"] (SegWit dort nicht aktiv).
+    segwit_active = any(isinstance(r, str) and r.lstrip("!") == "segwit" for r in (raw.get("rules") or []))
     commitment: bytes | None = None
     dwc = raw.get("default_witness_commitment")
     if dwc is None:
@@ -170,7 +172,7 @@ def parse_template(raw: dict, *, pow_limit: int | None = None) -> BlockTemplate:
 
     if coinbase_value > MAX_POW_REWARD_UNITS:
         warnings.append("coinbasevalue-above-50-ppc")
-    if "segwit" not in (raw.get("rules") or []):
+    if not segwit_active:
         warnings.append("segwit-not-in-rules")
 
     tid = hashlib.sha256(
