@@ -1,4 +1,5 @@
 name: Release
+# Ausloeser: Tag vX.Y.Z (SemVer). Der Tag muss zur Datei VERSION passen.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]

@@ -2,6 +2,9 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.3 (2026-12-05)
+- Dashboard: Unter *Einstellungen → Auszahlung* und auf der Seite *Verbindung* steht jetzt, in welcher Form die Adresse einzugeben ist (`P…` oder `pc1…`, im Miner `<Adresse>.<Workername>`). Die Texte stehen je Coin in `frontend/src/lib/coin.ts`.
+
 ## 0.2.2 (2026-12-03)
 - **Zweiter Blockfund-Fehler behoben, gefunden mit der Mainnet-Prüfung:** Die Mainnet-Node meldet `rules: ["csv", "!segwit"]`. Das Ausrufezeichen bedeutet „aktiv und verpflichtend“. Der Pool erkannte nur `segwit` ohne Ausrufezeichen und baute deshalb Blöcke ohne Witness-Commitment. Das ging nur gut, solange keine Transaktion mit Witness-Daten in der Vorlage lag, und hätte sonst einen ungültigen Block ergeben. Jetzt zählt `!segwit` wie `segwit`.
 - Neues Skript `scripts/mainnet_proposal_check.py`: lässt die echte Mainnet-Node einen vom Pool gebauten Block über `getblocktemplate(mode=proposal)` bewerten (ohne Proof-of-Work, es wird nichts eingereicht), mit zwei Gegenproben. Am 2026-12-03 auf dem Pi: gültig mit und ohne Witness-Commitment, beide Gegenproben abgelehnt.
