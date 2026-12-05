@@ -121,7 +121,8 @@ class ApiService:
         tpl = (pool or {}).get("template") or {}
         node.update(next_bits=tpl.get("bits"), next_target=tpl.get("target"), pow_reward_units=tpl.get("coinbase_value"),
                     pow_reward_ppc=format_ppc(tpl["coinbase_value"]) if isinstance(tpl.get("coinbase_value"), int) else None,
-                    template_height=tpl.get("height"))
+                    template_height=tpl.get("height"),
+                    round_best=self.sink.round_info() if self.sink else None)
         return node
 
     async def pool_info(self) -> dict:

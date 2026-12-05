@@ -2,6 +2,9 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.4 (2026-12-05)
+- Dashboard (Übersicht/Node): Die Kachel „Blockhöhe“ ist ersetzt durch **„Beste Difficulty seit letztem Block“**: die höchste Difficulty, die ein Miner mit einem gültigen Share erreicht hat, mit Worker und Startzeit der Zählung. Sobald der Pool einen Block findet, beginnt die Zählung von vorn; der Bestwert der abgeschlossenen Runde steht als Hinweis daneben. Der Wert wird in der Datenbank gespeichert (neue Tabelle `pool_round`, Schema-Version 2) und übersteht Neustarts. Die Blockhöhe steht weiter beim Synchronisierungsstand und bei gefundenen Blöcken.
+
 ## 0.2.3 (2026-12-05)
 - Dashboard: Unter *Einstellungen → Auszahlung* und auf der Seite *Verbindung* steht jetzt, in welcher Form die Adresse einzugeben ist (`P…` oder `pc1…`, im Miner `<Adresse>.<Workername>`). Die Texte stehen je Coin in `frontend/src/lib/coin.ts`.
 
