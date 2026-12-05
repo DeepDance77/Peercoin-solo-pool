@@ -3,7 +3,7 @@
 Eigene Peercoin Full Node mit Stratum-V1-Solo-Mining-Pool für Raspberry Pi 5 (ARM64), 5tratumOS und Umbrel.
 
 ## Funktionsübersicht
-- Peercoin Core 0.15.2 als eigener Container (RPC bleibt intern), eigener Stratum-V1-Solo-Pool (SHA256d), ein Pool-Prozess mit Dashboard.
+- Peercoin Core 0.15.3 als eigener Container (RPC bleibt intern), eigener Stratum-V1-Solo-Pool (SHA256d), ein Pool-Prozess mit Dashboard.
 - Blockfindung zuerst: jeder Hash ≤ Netzwerk-Target wird gebaut, gegengeprüft, mit Journal eingereicht und bis zur Reife verfolgt; Datenbank und Oberfläche sind davon unabhängig.
 - VarDiff je Miner, Miner-Verwaltung, Hashrate-Fenster, Blockhistorie, Diagnose-Export je Block, Backup/Restore.
 - Dashboard (React): Übersicht, Miner, Blöcke, Diagnose, Verbindung, Einstellungen.

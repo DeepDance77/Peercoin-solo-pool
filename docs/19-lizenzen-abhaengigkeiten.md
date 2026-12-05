@@ -13,7 +13,7 @@ PolyForm Strict License 1.0.0 (`LICENSE`): nichtkommerzielle Nutzung erlaubt, Ve
 | uvicorn | ASGI-Server | BSD-3-Clause |
 | websockets | WebSocket für uvicorn | BSD-3-Clause |
 | React, React DOM | Dashboard | MIT |
-| Peercoin Core 0.15.2ppc (offizielle Binaries) | Node (eigener Container, unverändert) | MIT |
+| Peercoin Core 0.15.3ppc (offizielle Binaries) | Node (eigener Container, unverändert) | MIT |
 | tini | Init im Pool-Container | MIT |
 
 ## Nur Entwicklung / Test
