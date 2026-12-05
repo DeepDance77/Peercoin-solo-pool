@@ -2,6 +2,9 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.8 (2026-12-05)
+- Jede Node weist jetzt ausdrücklich aus, dass sie eine **SHA-256-basierte Node** ist (doppeltes SHA-256, „SHA256d“): Badge „SHA-256-Node“ im Kopf und Hinweis im Reiter Projekt (DE/EN).
+
 ## 0.2.7 (2026-12-05)
 - Dashboard **zweisprachig (Deutsch/Englisch)**: Umschalter „DE | EN“ oben, die Wahl wird im Browser gemerkt; ohne Wahl richtet sich die Sprache nach dem Browser (deutsch → Deutsch, sonst Englisch). Zahlen- und Datumsformat folgen der Sprache. Hinweis: Meldungen, die das Backend selbst liefert (z. B. Fehlertexte der Server-Prüfung), erscheinen nur dann auf Englisch, wenn sie im Wörterbuch `frontend/src/lib/en.ts` stehen; sonst bleiben sie deutsch. Ein Test stellt sicher, dass jeder Dashboard-Text eine englische Übersetzung hat.
 - Die Spendenadressen stehen in farbig umrandeten Feldern (je Coin eine eigene Farbe).
