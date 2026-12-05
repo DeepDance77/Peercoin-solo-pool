@@ -1,7 +1,7 @@
 {
   "name": "peercoin-solo-pool-frontend",
   "private": true,
-  "version": "0.2.7",
+  "version": "0.2.8",
   "type": "module",
   "description": "Dashboard fuer Peercoin Solo Pool (React, TypeScript, esbuild)",
   "scripts": {
