@@ -3,7 +3,7 @@
 Diese Punkte konnte ich in meiner Umgebung (kein Netzwerk, kein Docker, kein Pi) **nicht** ausführen. Sie werden gesammelt und später mit dir abgearbeitet. Bis dahin gilt nichts davon als geprüft.
 
 ## Phase 3 – Node
-- [ ] `peercoin-node/versions.env.example` nach `versions.env` kopieren und die vier Werte aus dem Release `v0.15.2ppc` eintragen.
+- [ ] `peercoin-node/versions.env.example` nach `versions.env` kopieren und die vier Werte aus dem Release `v0.15.3ppc` eintragen.
 - [ ] Image bauen (amd64 und arm64), Build läuft durch, SHA256 stimmt.
 - [ ] Container starten: `peercoind` läuft, `docker inspect` zeigt `healthy` (Start kann bis zu 10 Minuten dauern).
 - [ ] Node synchronisiert bis zur aktuellen Höhe; Dauer und Datengröße notieren (für die Prune-Entscheidung).

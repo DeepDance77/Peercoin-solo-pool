@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppcpool"
-version = "0.2.4"
+version = "0.2.5"
 description = "Stratum V1 solo mining server for Peercoin (SHA256d PoW)"
 requires-python = ">=3.11"
 license = { text = "PolyForm-Strict-1.0.0" }
