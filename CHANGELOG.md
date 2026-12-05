@@ -2,6 +2,10 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.6 (2026-12-05)
+- Neuer Reiter **Projekt** (warum es das Projekt gibt, keine Pool-Gebühr, Betrieb auf dem eigenen Raspberry Pi, kostenlose Updates, Kontakt) und eine Zeile mit freiwilligen Spendenadressen (BCH, DGB, BTC) am Fuß jeder Seite.
+- Kachel „Beste Difficulty seit letztem Block": Beim ersten Start nach dem Update wird der Wert aus den gespeicherten Shares seit dem letzten gefundenen Block nachgerechnet, statt bei 0 zu beginnen. Berechnung identisch zur Spalte „Bester Share" auf der Seite Miner. Hinweis: Ein Miner wie der Bitaxe zeigt seinen Bestwert seit *seinem* Start und zählt auch Hashes, die nie als Share gesendet wurden; der Pool kennt nur gesendete, gültige Shares.
+
 ## 0.2.5 (2026-12-05)
 - Peercoin Core 0.15.2 → **0.15.3ppc** (laut Release-Notes: neue Checkpoints und Sicherheitskorrekturen). Neue Download-Adressen und SHA256-Werte in `peercoin-node/versions.env`; `peercoind --version` der amd64-Datei meldet v0.15.3.0. **Nicht getestet:** Start auf dem Pi 5 mit dem neuen Binary; der Pool-Code wurde gegen den Quelltext 0.15.2 geschrieben.
 
