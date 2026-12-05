@@ -12,7 +12,9 @@ test("Node (Echtdaten): Status, Belohnung, Target aus der Vorlage", () => {
   const v = nodeView(n);
   assert.deepEqual(v.status, { text: "Synchron", tone: "ok" });
   assert.equal(card(v.cards, "reward").value, "17 PPC");
-  assert.equal(card(v.cards, "height").value, "1.000");
+  assert.equal(card(v.cards, "bestdiff").label, "Beste Difficulty seit letztem Block");
+  assert.ok(card(v.cards, "bestdiff").hint?.includes("rig1"));
+  assert.equal(v.cards.some((c) => c.key === "height"), false);
   assert.equal(card(v.cards, "peers").value, "3");
   assert.equal(card(v.cards, "ready").value, "Ja");
   assert.equal(v.cards.length, 12);
