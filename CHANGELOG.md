@@ -2,6 +2,9 @@
 
 Format: Keep a Changelog, Versionierung nach SemVer.
 
+## 0.2.9
+- Neues Icon je Coin (Farbverlauf, eigene Farbe); Tab-Symbol des Dashboards ist jetzt dasselbe wie das Icon im App Store. Keine Funktionsänderung.
+
 ## 0.2.8 (2026-12-05)
 - Jede Node weist jetzt ausdrücklich aus, dass sie eine **SHA-256-basierte Node** ist (doppeltes SHA-256, „SHA256d“): Badge „SHA-256-Node“ im Kopf und Hinweis im Reiter Projekt (DE/EN).
 
