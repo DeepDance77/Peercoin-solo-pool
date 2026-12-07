@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppcpool-backend"
-version = "0.2.9"
+version = "0.2.10"
 description = "Dashboard API for Peercoin Solo Pool"
 requires-python = ">=3.11"
 license = { text = "PolyForm-Strict-1.0.0" }
