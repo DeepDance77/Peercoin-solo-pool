@@ -33,7 +33,7 @@ submitter: Peercoin Solo Pool contributors
 submission: https://github.com/__GITHUB_OWNER__/peercoin-solo-pool
 dependencies: []
 port: 8780
-icon: https://raw.githubusercontent.com/__GITHUB_OWNER__/__STORE_REPO__/main/ppc-solo-pool/icon.svg
+icon: https://raw.githubusercontent.com/__GITHUB_OWNER__/__STORE_REPO__/main/ppc-solo-pool/icon.svg?rev=2
 gallery: []
 path: ""
 defaultUsername: ""
