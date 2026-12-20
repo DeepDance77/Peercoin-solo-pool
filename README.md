@@ -12,6 +12,8 @@ Eigene Peercoin Full Node mit Stratum-V1-Solo-Mining-Pool für Raspberry Pi 5 (A
 ## Status: in Entwicklung
 Phasen 1–19 sind geschrieben und gegen eine **simulierte** Node getestet (Backend 602 Tests, Frontend 64 Tests, 14 Browser-Tests). **Nicht gelaufen:** Docker-Bau, Test gegen einen echten Peercoin Core (`scripts/regtest_e2e.py`), Raspberry Pi, umbrelOS, 5tratumOS, GitHub-Workflows. Die Mining-Funktion ist **nicht als produktionsreif freigegeben**, bevor dieser Regtest bestanden ist. Alle offenen Prüfungen: [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md); Fortschritt: [`docs/ABLAUFPLAN.md`](docs/ABLAUFPLAN.md).
 
+**Mainnet (Meldung des Betreibers, 2026-12-20, nicht nachgeprüft):** Pool bekommt Jobs von der Node (der frühere Fehler „no jobs/no template“ ist weg), Diagnose-Tab grün. Kein Blockfund, kein Dauertest; weiterhin nicht produktionsreif freigegeben. Einzelheiten: [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md).
+
 ## Systemvoraussetzungen
 Raspberry Pi 5 (4 GB, besser 8 GB) mit SSD, oder ein AMD64-/ARM64-Linux-Rechner; Docker mit Compose; ausreichend Speicher für die Blockchain (ab 100 GB frei empfohlen, oder `PRUNE_MB` setzen); Internet für die Node.
 

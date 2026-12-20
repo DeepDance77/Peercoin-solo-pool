@@ -123,3 +123,6 @@ Diese Punkte konnte ich in meiner Umgebung (kein Netzwerk, kein Docker, kein Pi)
 - [ ] Lizenzen mit `pip-licenses` und `npx license-checker --production` gegen `docs/19-lizenzen-abhaengigkeiten.md` prüfen.
 - [ ] Tag `v0.1.0` setzen und Release-Workflow beobachten.
 
+## Im Mainnet gemeldet (Betreiber, Stand 2026-12-20)
+- [x] Pool bekommt Jobs von der Node (der frühere Fehler „no jobs/no template“ ist weg), Diagnose-Tab grün. Quelle: Meldung des Betreibers im Chat („alles erledigt und grün“), **ohne Logs, Messwerte oder Fotos**; von uns nicht nachgeprüft.
+- **Kein Blockfund** gemeldet. Ein Dauertest (mehrere Tage, Neustarts, Node im Rückstand) ist nicht belegt. Der Pool bleibt **nicht produktionsreif freigegeben**.
